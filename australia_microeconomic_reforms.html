@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Australian Microeconomic Reform — Interactive Glossary</title>
+<meta name="description" content="An interactive guide to Australia's major microeconomic reforms with real measured economic data on productivity, inflation, unemployment and GDP growth.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --bg: #faf9f6; --surface: #f2f0eb; --surface2: #e8e5de;
+  --text: #1a1916; --text2: #6b6860; --text3: #999690;
+  --border: rgba(0,0,0,0.09); --border2: rgba(0,0,0,0.15);
+  --serif: 'DM Serif Display', Georgia, serif;
+  --sans: 'DM Sans', system-ui, sans-serif;
+  --radius: 10px; --radius-sm: 6px;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg:#141412; --surface:#1e1d1b; --surface2:#272521;
+    --text:#eae8e2; --text2:#9c9a92; --text3:#6b6860;
+    --border:rgba(255,255,255,0.08); --border2:rgba(255,255,255,0.14);
+  }
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+
+.site-header{border-bottom:0.5px solid var(--border2);padding:2.5rem 2rem 2rem;max-width:1000px;margin:0 auto}
+.eyebrow{font-size:10px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);margin-bottom:.75rem}
+.site-title{font-family:var(--serif);font-size:clamp(28px,5vw,44px);font-weight:400;line-height:1.15;color:var(--text);margin-bottom:.75rem}
+.site-title em{font-style:italic;color:var(--text2)}
+.site-desc{font-size:14px;color:var(--text2);max-width:560px;line-height:1.7}
+.header-meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:1.25rem}
+.meta-tag{font-size:11px;color:var(--text3);border:0.5px solid var(--border2);border-radius:99px;padding:3px 10px}
+
+.layout{max-width:1000px;margin:0 auto;display:grid;grid-template-columns:220px 1fr;min-height:calc(100vh - 200px)}
+@media(max-width:700px){.layout{grid-template-columns:1fr}.sidebar{border-right:none;border-bottom:0.5px solid var(--border2);position:static;height:auto}}
+
+.sidebar{border-right:0.5px solid var(--border2);padding:1.5rem 0;position:sticky;top:0;height:100vh;overflow-y:auto}
+.sidebar-label{font-size:10px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);padding:0 1rem;margin-bottom:.5rem;display:block}
+.reform-btn{display:flex;align-items:center;gap:10px;width:100%;padding:9px 1rem;border:none;background:none;cursor:pointer;text-align:left;font-family:var(--sans);font-size:13px;color:var(--text2);border-radius:var(--radius-sm);transition:all .15s;position:relative}
+.reform-btn:hover{background:var(--surface);color:var(--text)}
+.reform-btn.active{background:var(--surface);color:var(--text);font-weight:500}
+.reform-btn.active::before{content:'';position:absolute;left:0;top:6px;bottom:6px;width:3px;border-radius:0 3px 3px 0;background:var(--text)}
+.reform-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.sub-btn{display:block;width:100%;padding:6px 1rem 6px 2.5rem;border:none;background:none;cursor:pointer;text-align:left;font-family:var(--sans);font-size:12px;color:var(--text3);border-radius:var(--radius-sm);transition:all .15s}
+.sub-btn:hover{color:var(--text2);background:var(--surface)}
+.sub-btn.active{color:var(--text);font-weight:500}
+.sidebar-divider{height:0.5px;background:var(--border);margin:.5rem 1rem}
+
+.main{padding:2rem 2rem 3rem;min-width:0}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.fade-in{animation:fadeUp .22s ease forwards}
+
+.reform-eyebrow{font-size:10px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-bottom:6px}
+.reform-title{font-family:var(--serif);font-size:clamp(22px,4vw,32px);font-weight:400;line-height:1.2;color:var(--text);margin-bottom:4px}
+.reform-period-line{font-size:12px;color:var(--text3);margin-bottom:10px}
+.reform-badge{display:inline-block;padding:3px 12px;border-radius:99px;font-size:11px;border:0.5px solid;font-weight:500;margin-bottom:1.5rem}
+
+.definition-card{background:var(--surface);border-radius:var(--radius);padding:1.125rem 1.25rem;margin-bottom:1.5rem;border-left:3px solid var(--border2)}
+.def-label{font-size:10px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-bottom:7px}
+.def-text{font-size:13px;color:var(--text2);line-height:1.75}
+
+.sub-pills{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:1.5rem}
+.sub-pill{padding:5px 14px;border:0.5px solid var(--border2);border-radius:99px;background:none;font-family:var(--sans);font-size:12px;color:var(--text2);cursor:pointer;transition:all .15s}
+.sub-pill:hover{background:var(--surface);color:var(--text)}
+.sub-pill.active{background:var(--text);color:var(--bg);border-color:var(--text);font-weight:500}
+
+.metrics-section-label{font-size:10px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-bottom:10px}
+.metrics-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:1.5rem}
+@media(max-width:600px){.metrics-grid{grid-template-columns:repeat(2,1fr)}}
+.metric-card{background:var(--surface);border-radius:var(--radius);padding:14px 12px 12px}
+.metric-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px;line-height:1.3}
+.metric-value{font-family:var(--serif);font-size:24px;line-height:1;margin-bottom:4px;color:var(--text);word-break:break-word}
+.metric-value sup{font-family:var(--sans);font-size:11px;vertical-align:super;margin-left:1px;font-weight:400}
+.metric-context{font-size:11px;color:var(--text3);line-height:1.45;margin-bottom:6px}
+.metric-delta{display:inline-block;font-size:10px;font-weight:500;padding:2px 7px;border-radius:99px}
+.delta-pos{background:#EAF3DE;color:#3B6D11}
+.delta-neg{background:#FAECE7;color:#993C1D}
+.delta-neu{background:var(--surface2);color:var(--text3)}
+
+.chart-section{margin-bottom:1.5rem}
+.chart-wrap{background:var(--surface);border-radius:var(--radius);padding:14px 16px}
+.chart-label-row{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:10px;flex-wrap:wrap;gap:8px}
+.chart-title{font-size:11px;font-weight:500;color:var(--text2)}
+.chart-legend{display:flex;flex-wrap:wrap;gap:12px}
+.chart-legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--text2)}
+.chart-legend-swatch{width:18px;height:2px;border-radius:2px;flex-shrink:0}
+.chart-canvas-wrap{position:relative;height:180px}
+.data-note{font-size:10px;color:var(--text3);margin-top:8px;font-style:italic}
+
+.verdict-card{border-radius:var(--radius);padding:1.125rem 1.25rem;margin-bottom:1.25rem;background:var(--surface);border-left:3px solid}
+.verdict-top{display:flex;align-items:center;gap:10px;margin-bottom:8px;flex-wrap:wrap}
+.verdict-heading{font-size:13px;font-weight:500;color:var(--text)}
+.verdict-badge{padding:2px 9px;border-radius:99px;font-size:10px;font-weight:500;border:0.5px solid}
+.verdict-body{font-size:13px;color:var(--text2);line-height:1.75}
+.verdict-body strong{color:var(--text);font-weight:500}
+.v-effective{border-color:#639922}.vb-effective{background:#EAF3DE;color:#3B6D11;border-color:#97C459}
+.v-partial{border-color:#BA7517}.vb-partial{background:#FAEEDA;color:#854F0B;border-color:#EF9F27}
+.v-mixed{border-color:#378ADD}.vb-mixed{background:#E6F1FB;color:#185FA5;border-color:#85B7EB}
+.v-ineffective{border-color:#993C1D}.vb-ineffective{background:#FAECE7;color:#993C1D;border-color:#F09975}
+
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1.25rem}
+@media(max-width:560px){.two-col{grid-template-columns:1fr}}
+.info-card{background:var(--surface);border-radius:var(--radius);padding:1rem 1.125rem}
+.info-card-heading{font-size:10px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-bottom:8px}
+.info-card-body{font-size:12px;color:var(--text2);line-height:1.8}
+.info-card-body strong{color:var(--text);font-weight:500}
+
+.milestone-list{list-style:none}
+.milestone-list li{display:grid;grid-template-columns:52px 1fr;gap:10px;padding:7px 0;border-bottom:0.5px solid var(--border);font-size:12px;line-height:1.55}
+.milestone-list li:last-child{border-bottom:none}
+.milestone-year{font-family:var(--serif);font-size:13px;color:var(--text3);padding-top:1px}
+.milestone-text{color:var(--text2)}
+.milestone-text strong{color:var(--text);font-weight:500}
+
+.site-footer{border-top:0.5px solid var(--border);padding:1.5rem 2rem;font-size:11px;color:var(--text3);max-width:1000px;margin:0 auto;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <p class="eyebrow">Economics · Australia · Policy Analysis</p>
+  <h1 class="site-title">Australian Microeconomic<br><em>Reform Glossary</em></h1>
+  <p class="site-desc">An interactive reference covering Australia's major structural reforms since the 1980s — with real measured data on inflation, unemployment, GDP growth and productivity for each reform period.</p>
+  <div class="header-meta">
+    <span class="meta-tag">6 reform areas</span>
+    <span class="meta-tag">14 sub-reforms</span>
+    <span class="meta-tag">1983 – 2024</span>
+    <span class="meta-tag">ABS · RBA · PC data</span>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="main" id="main"></main>
+</div>
+
+<footer class="site-footer">
+  <span>Australian Microeconomic Reform Glossary</span>
+  <span>Data: ABS, RBA, Productivity Commission, Treasury, ACCC, APRA, AEMO, DCCEEW</span>
+</footer>
+
+<script>
+const isDark = matchMedia('(prefers-color-scheme:dark)').matches;
+const gc = isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)';
+const tc = isDark ? '#9c9a92' : '#73726c';
+
+const reforms = [
+  {
+    id:'dereg', label:'De-regulation', dot:'#185FA5',
+    badgeBg:'#E6F1FB', badgeText:'#185FA5', badgeBorder:'#85B7EB',
+    typeLabel:'Structural reform', period:'1983 – present',
+    definition:'De-regulation refers to the removal or reduction of government rules, restrictions and interventions in markets, allowing prices, entry, and conduct to be determined more freely by market forces. In Australia this accelerated from the mid-1980s under Hawke–Keating and continued under successive governments.',
+    subs:[
+      {
+        id:'fin', label:'Financial de-regulation', period:'1983 – 1998',
+        verdict:'partial',
+        verdictText:'<strong>Growth: strong initial dividend.</strong> Real GDP averaged 3.6% p.a. in the five years after the AUD float (1984–88), reflecting deeper capital markets and improved resource allocation. <strong>Inflation: destabilising.</strong> Rapid credit growth — bank lending rose over 20% p.a. 1984–89 — fuelled asset price inflation. The CPI peaked at 8.0% in 1990, forcing the RBA to hold rates at 17.5% and triggering the 1990–91 recession. <strong>Unemployment: worsened sharply.</strong> The recession caused by deregulation excesses pushed unemployment to 11.2% by 1992 — the highest since the Depression. <strong>Long-run stabilisation.</strong> Once APRA was established in 1998 and prudential frameworks modernised, financial sector productivity improved sustainably. Australia\'s banks were among the world\'s strongest by 2008.',
+        context:'The 1983 Campbell Report blueprinted the changes. The AUD float, removal of interest rate ceilings, and licensing of 16 foreign banks transformed capital markets. Critically, prudential supervision was not modernised until APRA was created in 1998, meaning the efficiency gains came alongside serious financial instability risk.',
+        metrics:[
+          {label:'GDP growth (post-float avg)', value:'3.6', unit:'% p.a.', delta:'↑ vs 2.4% pre-reform avg', deltaDir:'pos', context:'1984–88 average; reflects deeper capital markets', source:'ABS 5206'},
+          {label:'CPI peak (1990)', value:'8.0', unit:'%', delta:'↑ from 3.9% in 1983', deltaDir:'neg', context:'Credit boom-driven inflation surge triggered recession', source:'ABS 6401'},
+          {label:'Unemployment peak (1992)', value:'11.2', unit:'%', delta:'↑ from 5.6% in 1981', deltaDir:'neg', context:'Highest since the Great Depression', source:'ABS 6202'},
+          {label:'Bank lending growth', value:'>20', unit:'% p.a.', delta:'1984–89 — unsustainable', deltaDir:'neg', context:'Credit expansion funded speculative asset purchases', source:'RBA Statistical Tables D2'}
+        ],
+        chart:{
+          labels:['1980','1982','1984','1986','1988','1990','1992','1994'],
+          datasets:[
+            {label:'Real GDP growth %', data:[3.0,0.3,5.6,2.8,4.0,1.4,-0.6,3.8], color:'#185FA5'},
+            {label:'CPI %', data:[10.2,11.1,3.9,9.1,7.3,8.0,3.2,1.8], color:'#D85A30', dash:[4,3]},
+            {label:'Unemployment %', data:[5.9,7.2,8.9,8.0,7.0,6.9,9.6,9.8], color:'#854F0B', dash:[2,3]}
+          ],
+          note:'Sources: ABS 5206 (GDP), ABS 6401 (CPI), ABS 6202 (unemployment). Annual data.'
+        },
+        milestones:[
+          {year:'1983', text:'<strong>AUD floated</strong> — exchange rate set by markets for the first time'},
+          {year:'1984', text:'<strong>16 foreign banks licensed</strong> — domestic banking competition increases'},
+          {year:'1985', text:'<strong>Interest rate controls removed</strong> — banks free to set own lending rates'},
+          {year:'1989', text:'<strong>Cash rate peaks at 17.5%</strong> — RBA attempts to cool the credit boom'},
+          {year:'1991', text:'<strong>Recession</strong> — GDP contracts 0.6%, unemployment begins 3-year rise to 11.2%'},
+          {year:'1998', text:'<strong>APRA established</strong> — prudential oversight finally strengthened post-crisis'}
+        ]
+      },
+      {
+        id:'util', label:'Utilities & infrastructure', period:'1995 – present',
+        verdict:'mixed',
+        verdictText:'<strong>Electricity prices: initial fall, then sharp sustained rise.</strong> Wholesale electricity prices fell ~20% after the National Electricity Market (NEM) launched in 1998. However, retail prices rose 117% between 2007 and 2013 as private network owners gold-plated assets under regulated returns — the AER found network costs drove 40–50% of the retail price increase. <strong>Telecommunications: genuine consumer gains.</strong> Real telco prices fell over 60% from 1997 to 2010 as Optus and resellers competed with Telstra. <strong>Employment: workforce reductions.</strong> State electricity utility workforces fell 30–40% after restructuring in Victoria and NSW through the 1990s. <strong>GDP contribution: modest positive.</strong> The PC estimated utility reforms contributed 0.5–1.0% to GDP through the NCP era.',
+        context:'The NEM was established in 1998 under the NCP framework. Gas markets were liberalised in parallel. Telstra was corporatised (1992) then partially privatised (1997). The energy market became severely distorted by private regulated network returns — retail prices roughly doubled 2007–2014 despite wholesale competition. The ACCC repeatedly investigated generation market power.',
+        metrics:[
+          {label:'Retail electricity price rise', value:'+117', unit:'%', delta:'2007–2013 post-privatisation', deltaDir:'neg', context:'Network gold-plating drove 40–50% of increase (AER)', source:'ACCC Electricity Supply & Price Report 2013'},
+          {label:'Real telco price fall', value:'−60', unit:'% real', delta:'1997–2010 sustained reduction', deltaDir:'pos', context:'Competition drove sustained consumer savings', source:'ACCC Communications Market Report 2010'},
+          {label:'NEM wholesale price (initial)', value:'−20', unit:'%', delta:'Post-1998 NEM launch', deltaDir:'pos', context:'Competition reduced wholesale costs initially', source:'AEMO Market Data'},
+          {label:'Utility workforce reduction', value:'~35', unit:'%', delta:'Vic & NSW post-restructure 1990s', deltaDir:'neg', context:'State utility employment fell after corporatisation', source:'PC Productivity Commission Report 2017'}
+        ],
+        chart:{
+          labels:['1998','2001','2004','2007','2010','2013','2016','2019','2022'],
+          datasets:[
+            {label:'Retail electricity price index (2007=100)', data:[62,65,70,100,138,217,230,218,280], color:'#D85A30'},
+            {label:'Wholesale electricity price index (2007=100)', data:[90,85,95,100,105,95,110,130,200], color:'#185FA5', dash:[4,3]}
+          ],
+          note:'Sources: ACCC Electricity Supply Reports; AEMO. Index rebased to 2007=100.'
+        },
+        milestones:[
+          {year:'1998', text:'<strong>National Electricity Market launched</strong> — wholesale competition across eastern states'},
+          {year:'1997', text:'<strong>Telstra partial privatisation</strong> — Optus introduces retail competition'},
+          {year:'2007', text:'<strong>Retail electricity prices begin surge</strong> — gold-plating of network assets accelerates'},
+          {year:'2013', text:'<strong>ACCC report</strong> — network costs drove 40–50% of all retail price rises'},
+          {year:'2017', text:'<strong>South Australia blackout</strong> — energy market reliability crisis, prices hit record highs'},
+          {year:'2022', text:'<strong>AEMO suspends NEM spot market</strong> — prices exceed $15,000/MWh cap repeatedly'}
+        ]
+      }
+    ]
+  },
+
+  {
+    id:'priv', label:'Privatisation', dot:'#0F6E56',
+    badgeBg:'#E1F5EE', badgeText:'#0F6E56', badgeBorder:'#5DCAA5',
+    typeLabel:'Ownership reform', period:'1991 – 2015',
+    definition:'Privatisation involves transferring government-owned enterprises to private ownership, aiming to improve efficiency through profit incentives, reduce public sector debt, and expand capital markets. Australia raised over $100 billion from federal and state privatisations across the 1990s and 2000s — one of the largest programs in the OECD.',
+    subs:[
+      {
+        id:'fed-priv', label:'Federal privatisations', period:'1991 – 2006',
+        verdict:'mixed',
+        verdictText:'<strong>Fiscal outcome: clear positive.</strong> Total federal privatisation proceeds exceeded $60bn. Commonwealth net debt fell from 18.5% of GDP (1995–96) to near zero by 2007–08 — proceeds were a major contributor. <strong>CBA: success.</strong> The Commonwealth Bank became one of the world\'s most profitable banks (ROE consistently 15–18%). <strong>Telstra: design failure.</strong> Sold as a vertically integrated monopoly, Telstra delayed Australia\'s broadband rollout by a decade. Australia ranked 18th of 30 OECD nations for broadband penetration by 2007. The NBN cost $11bn to structurally separate Telstra — the price of fixing the privatisation design error. <strong>Employment: Telstra shed 20,000 jobs</strong> in the decade post-privatisation through rationalisation.',
+        context:'Keating sold the CBA and airports; Howard completed Telstra in three tranches. The OECD\'s 2010 broadband report explicitly cited Telstra\'s privatised monopoly structure as the cause of Australia\'s broadband lag. The NBN required $11bn to structurally separate Telstra.',
+        metrics:[
+          {label:'Total federal proceeds', value:'$60bn+', unit:'', delta:'CBA, Qantas, Telstra, airports', deltaDir:'pos', context:'Direct proceeds from Commonwealth asset sales', source:'DOFA Asset Sales Records'},
+          {label:'Net debt: 1996→2008', value:'18.5→0', unit:'% GDP', delta:'Proceeds contributed to paydown', deltaDir:'pos', context:'Commonwealth net debt effectively eliminated', source:'Treasury Budget Papers'},
+          {label:'Telstra job losses', value:'~20,000', unit:'jobs', delta:'1997–2007 post-privatisation', deltaDir:'neg', context:'Workforce rationalisation following privatisation', source:'Telstra Annual Reports 1997–2007'},
+          {label:'OECD broadband rank (2007)', value:'18th', unit:'of 30', delta:'Bottom half of OECD', deltaDir:'neg', context:'Telstra monopoly delayed competitive broadband rollout', source:'OECD Broadband Statistics 2007'}
+        ],
+        chart:{
+          labels:['1993','1995','1997','1999','2001','2003','2005','2007'],
+          datasets:[
+            {label:'Commonwealth net debt (% GDP)', data:[11.0,18.5,14.0,10.0,5.8,3.2,1.5,0.1], color:'#0F6E56'},
+            {label:'Cumulative privatisation proceeds ($bn)', data:[2,8,26,42,46,48,52,61], color:'#185FA5', dash:[4,3]}
+          ],
+          note:'Sources: Treasury Budget Papers (net debt); DOFA privatisation records (proceeds). Cumulative proceeds approximate.'
+        },
+        milestones:[
+          {year:'1991', text:'<strong>Commonwealth Bank</strong> first tranche sold — $1.3bn raised'},
+          {year:'1995', text:'<strong>Qantas privatised</strong> — 25% to British Airways, remainder floated'},
+          {year:'1997', text:'<strong>Telstra T1</strong> — 33.4% sold, $14.2bn raised, structural separation not required'},
+          {year:'1999', text:'<strong>Telstra T2</strong> — $16.4bn raised'},
+          {year:'2006', text:'<strong>Telstra T3</strong> — full privatisation complete, $15.5bn'},
+          {year:'2009', text:'<strong>NBN announced</strong> — $11bn paid to Telstra for structural separation'}
+        ]
+      },
+      {
+        id:'state-priv', label:'State privatisations', period:'1993 – 2015',
+        verdict:'mixed',
+        verdictText:'<strong>Fiscal revenues: significant but offset by foregone dividends.</strong> Victorian electricity privatisation (~$23bn), NSW network leases ($16.8bn), Queensland port assets generated large one-off proceeds. Treasury modelling suggests Victoria\'s long-run fiscal position was neutral to negative once foregone dividends are counted. <strong>Electricity prices: worsened significantly.</strong> Victoria\'s electricity prices fell 10% initially but rose 80% by 2013. The PC found gold-plating under regulated WACC of 9.76% was the primary driver. Network capex in NSW and Victoria tripled 2005–2013 despite flat demand growth. <strong>Ports: genuine efficiency gains.</strong> Port of Brisbane productivity (container moves per berth hour) improved ~25% in the first five years post-sale.',
+        context:'The PC\'s 2012 report on electricity network regulation found the regulatory framework allowed excessive capital expenditure — privatisation transferred the risk of over-investment to consumers rather than shareholders. Private owners had incentive to over-invest when regulated returns exceeded the cost of capital.',
+        metrics:[
+          {label:'Victorian electricity proceeds', value:'$23', unit:'bn', delta:'1993–1999 privatisation program', deltaDir:'pos', context:'Largest state asset sale in Australian history at the time', source:'Dept. Treasury & Finance Victoria'},
+          {label:'Vic electricity price rise', value:'+80', unit:'%', delta:'2000–2013 post-privatisation', deltaDir:'neg', context:'Network gold-plating under AER regulatory framework', source:'AEMC Electricity Price Trends 2013'},
+          {label:'Network capex growth', value:'3×', unit:'increase', delta:'NSW & Vic, 2005–2013', deltaDir:'neg', context:'Tripled despite flat electricity demand growth', source:'AER Network Regulatory Determinations'},
+          {label:'Port of Brisbane efficiency', value:'+25', unit:'%', delta:'Container moves per berth hour', deltaDir:'pos', context:'First 5 years post-2010 privatisation', source:'Port of Brisbane Annual Reports'}
+        ],
+        chart:{
+          labels:['1995','1998','2001','2004','2007','2010','2013','2016'],
+          datasets:[
+            {label:'Vic residential electricity price (c/kWh)', data:[12,11,11,14,16,22,30,28], color:'#D85A30'},
+            {label:'NSW residential electricity price (c/kWh)', data:[10,10,11,12,14,20,31,30], color:'#854F0B', dash:[4,3]}
+          ],
+          note:'Sources: AEMC Electricity Price Trends reports; AER. Nominal prices, residential tariff.'
+        },
+        milestones:[
+          {year:'1993–99', text:'<strong>Victoria privatises electricity</strong> — $23bn raised, 5 distribution businesses sold'},
+          {year:'1996', text:'<strong>Victorian gas distribution privatised</strong> — Multinet, Envestra, TXU'},
+          {year:'2010', text:'<strong>Port of Brisbane sold</strong> — $2.1bn, 99-year lease'},
+          {year:'2012', text:'<strong>PC report</strong> — regulated network returns identified as primary cause of price rises'},
+          {year:'2015', text:'<strong>NSW electricity networks leased</strong> — Ausgrid & Endeavour, $16.8bn, 99-year leases'},
+          {year:'2019', text:'<strong>WA rejects Western Power privatisation</strong> — public backlash prevents sale'}
+        ]
+      }
+    ]
+  },
+
+  {
+    id:'ncp', label:'National Competition Policy', dot:'#533AB7',
+    badgeBg:'#EEEDFE', badgeText:'#533AB7', badgeBorder:'#AFA9EC',
+    typeLabel:'Competitive reform', period:'1995 – 2005',
+    definition:'The National Competition Policy (NCP), based on the 1993 Hilmer Report, applied competitive neutrality principles across the Australian economy — reforming government business enterprises, removing legislative restrictions on competition, and opening monopoly markets. The Productivity Commission\'s 2005 review found it was the most successful microeconomic reform program in Australia\'s history.',
+    subs:[
+      {
+        id:'ncp-main', label:'NCP framework', period:'1995 – 2005',
+        verdict:'effective',
+        verdictText:'<strong>GDP: the largest measured reform dividend in Australian history.</strong> The PC\'s 2005 review estimated NCP added 2.5% (~$20bn per year in today\'s terms) to GDP. Multifactor productivity (MFP) grew at 1.4% p.a. during 1993–2004, well above the 0.8% p.a. long-run average. <strong>Prices: measurable sectoral reductions.</strong> Real gas prices fell 20–30% in liberalised markets; wholesale electricity prices fell ~20% at NEM launch. Agricultural chemical prices fell 15% after parallel import restrictions were removed. <strong>Employment: strongly positive.</strong> Employment grew from 8.0m to 10.2m (1995–2005) — a 27% increase. Unemployment fell from 8.5% to 5.0%. <strong>Equity caveat.</strong> The public interest test allowed exceptions for regional services, but evidence suggests thin-market communities experienced reduced essential service access.',
+        context:'COAG paid $5.7bn in competition payments to states that met reform milestones. The PC attributed approximately 1 percentage point of annual productivity growth to the reforms. The NCP era coincided with Australia\'s longest sustained economic expansion.',
+        metrics:[
+          {label:'GDP uplift (PC estimate)', value:'2.5', unit:'%', delta:'~$20bn/yr in today\'s terms', deltaDir:'pos', context:'Productivity Commission 2005 NCP Review', source:'PC Review of NCP 2005'},
+          {label:'MFP growth rate (NCP era)', value:'1.4', unit:'% p.a.', delta:'↑ from 0.8% long-run average', deltaDir:'pos', context:'1993–2004 multifactor productivity growth (ABS)', source:'ABS 5260 Estimates of Industry MFP'},
+          {label:'Unemployment (end of NCP era)', value:'5.0', unit:'%', delta:'↓ from 8.5% in 1995', deltaDir:'pos', context:'2005 — nearly halved over NCP decade', source:'ABS 6202'},
+          {label:'Competition payments to states', value:'$5.7', unit:'bn', delta:'Federal incentive payments 1995–2005', deltaDir:'pos', context:'Paid to states meeting NCP reform milestones', source:'NCC Annual Reports 1995–2005'}
+        ],
+        chart:{
+          labels:['1990','1992','1994','1996','1998','2000','2002','2004','2006'],
+          datasets:[
+            {label:'Unemployment rate %', data:[6.9,10.7,9.8,8.5,8.1,6.3,6.3,5.7,5.0], color:'#854F0B'},
+            {label:'Real GDP growth %', data:[1.4,-0.6,3.8,3.9,5.3,3.3,3.9,4.3,2.9], color:'#533AB7', dash:[4,3]},
+            {label:'MFP growth % (3yr avg)', data:[0.5,-0.8,1.2,1.5,1.8,2.1,1.6,1.4,0.8], color:'#0F6E56', dash:[2,3]}
+          ],
+          note:'Sources: ABS 6202 (unemployment), ABS 5206 (GDP), ABS 5260 (MFP). NCP formally commenced 1995.'
+        },
+        milestones:[
+          {year:'1993', text:'<strong>Hilmer Report</strong> — blueprint for National Competition Policy'},
+          {year:'1995', text:'<strong>NCP adopted by all COAG jurisdictions</strong> — $5.7bn competition payments framework'},
+          {year:'1995', text:'<strong>ACCC established</strong> — Australian Competition and Consumer Commission'},
+          {year:'1998', text:'<strong>National Electricity Market</strong> launched under NCP framework'},
+          {year:'2005', text:'<strong>PC review confirms</strong> NCP added ~2.5% to GDP over the decade'},
+          {year:'2006', text:'<strong>NCP ends</strong> — competition payments cease, momentum slows'}
+        ]
+      },
+      {
+        id:'accc', label:'Competition law & ACCC', period:'1995 – present',
+        verdict:'effective',
+        verdictText:'<strong>Consumer prices: sustained downward pressure.</strong> ACCC petrol monitoring showed retail prices fell 3.5 c/L relative to the Singapore benchmark in monitored cities after price transparency was mandated (2001–2010). Blocking the Qantas–Air NZ alliance (2003) preserved an estimated $200m+ in annual consumer savings. <strong>Cartel enforcement: $750m+ in penalties 2010–23.</strong> Criminal cartel laws (2009) significantly elevated deterrence. <strong>Merger oversight: a persistent gap until 2024.</strong> Australia\'s CR4 supermarket concentration reached ~65% by 2020 — critics argued the "purpose test" in s46 made market power enforcement too difficult. The Harper Review (2017) and 2024 merger law overhaul address this directly. <strong>Digital platforms: globally pioneering.</strong> The Digital Platforms Inquiry (2019) was the first comprehensive regulatory examination of Google and Facebook globally.',
+        context:'Section 46 (misuse of market power) was weakened by the purpose test until the 2017 Harper Review introduced the effects test. Under Rod Sims (2011–2022) enforcement intensity increased markedly. The 2024 merger law overhaul introduces mandatory notification thresholds — addressing a decade-long criticism.',
+        metrics:[
+          {label:'Cartel penalties (2010–23)', value:'$750m+', unit:'', delta:'ACCC secured total penalties', deltaDir:'pos', context:'Includes Qantas freight ($125m), air cargo cartel cases', source:'ACCC Enforcement Register 2023'},
+          {label:'Petrol price saving', value:'3.5', unit:'c/L', delta:'Post-transparency monitoring', deltaDir:'pos', context:'Vs Singapore benchmark in monitored cities (2001–2010)', source:'ACCC Petrol Monitoring Report 2010'},
+          {label:'Supermarket concentration (CR4)', value:'~65', unit:'%', delta:'2020 — up from ~55% in 2000', deltaDir:'neg', context:'Rising concentration despite ACCC oversight', source:'IBISWorld / ACCC Supermarkets Inquiry 2020'},
+          {label:'ACCC enforcement actions', value:'94', unit:'(2023)', delta:'↑ from 28 in 2000', deltaDir:'pos', context:'Court proceedings, undertakings, infringement notices', source:'ACCC Annual Report 2022–23'}
+        ],
+        chart:{
+          labels:['2000','2003','2006','2009','2012','2015','2018','2021','2023'],
+          datasets:[
+            {label:'ACCC annual enforcement actions', data:[28,34,41,52,67,58,72,85,94], color:'#533AB7'},
+            {label:'Annual penalties secured ($m)', data:[12,35,28,180,45,62,88,120,145], color:'#D85A30', dash:[4,3]}
+          ],
+          note:'Sources: ACCC Annual Reports. Enforcement actions include court proceedings, enforceable undertakings, and infringement notices.'
+        },
+        milestones:[
+          {year:'1995', text:'<strong>ACCC established</strong> — merging Trade Practices Commission and Prices Surveillance Authority'},
+          {year:'2003', text:'<strong>Qantas–Air NZ alliance blocked</strong> — trans-Tasman competition preserved'},
+          {year:'2008', text:'<strong>Qantas freight cartel</strong> — $125m penalty, largest in Australian history at time'},
+          {year:'2009', text:'<strong>Criminal cartel laws</strong> — cartel conduct becomes criminal offence (up to 10 years jail)'},
+          {year:'2017', text:'<strong>Harper Review reforms</strong> — s46 effects test introduced, strengthening misuse of power law'},
+          {year:'2024', text:'<strong>Merger law overhaul</strong> — mandatory notification thresholds, stronger public interest test'}
+        ]
+      }
+    ]
+  },
+
+  {
+    id:'labour', label:'Labour Market Reform', dot:'#854F0B',
+    badgeBg:'#FAEEDA', badgeText:'#854F0B', badgeBorder:'#EF9F27',
+    typeLabel:'Supply-side reform', period:'1983 – present',
+    definition:'Labour market reform in Australia encompasses industrial relations restructuring (award simplification, enterprise bargaining, individual contracts), active labour market programs (employment services, training subsidies), education and skills investment, and superannuation. The overarching aim has been improving flexibility, productivity, and labour force participation.',
+    subs:[
+      {
+        id:'ir', label:'Industrial relations reform', period:'1983 – 2009',
+        verdict:'partial',
+        verdictText:'<strong>Employment: strong sustained growth during enterprise bargaining era.</strong> Employment rose from 6.9m (1983) to 10.6m (2007) — 3.7 million new jobs. Unemployment fell from 10%+ to 4.3% by 2008. <strong>Wages and inflation: the Accord succeeded.</strong> Wages growth was contained to 5–6% p.a. in the Accord years despite inflation averaging 6.8%, enabling the RBA to lower rates without stoking wages spirals. Unit labour cost growth averaged just 1.2% p.a. in 1993–2005. <strong>Productivity: enterprise bargaining linked wages to output.</strong> Real wages grew 1.5% p.a. under enterprise bargaining 1993–2007, closely tracking productivity — a marked improvement on centralised fixation. <strong>WorkChoices (2005): equity failure.</strong> The AIRC found 27% of AWA workers received no pay increases; the minimum wage floor was weakened; the reform was repealed at the 2007 election.',
+        context:'The Prices and Incomes Accord (1983–1996) traded real wage restraint for the "social wage" — Medicare, superannuation, and family payments. The shift to enterprise bargaining (1991) then award simplification (1996) progressively decentralised wage setting. WorkChoices overreached on both policy and political grounds.',
+        metrics:[
+          {label:'Employment growth 1983–2007', value:'+3.7m', unit:'jobs', delta:'6.9m → 10.6m employed', deltaDir:'pos', context:'Sustained job creation across enterprise bargaining era', source:'ABS 6202'},
+          {label:'Unemployment rate (2008)', value:'4.3', unit:'%', delta:'↓ from 10.4% in 1992', deltaDir:'pos', context:'30-year low at peak of mining boom', source:'ABS 6202'},
+          {label:'Unit labour cost growth', value:'1.2', unit:'% p.a.', delta:'1993–2005 avg — below inflation', deltaDir:'pos', context:'Productivity-linked bargaining restrained cost pressures', source:'ABS 5206 / RBA'},
+          {label:'AWA workers with no pay rise', value:'27', unit:'%', delta:'Under WorkChoices 2005–07', deltaDir:'neg', context:'AIRC finding — equity failure of WorkChoices', source:'AIRC WorkChoices Review 2007'}
+        ],
+        chart:{
+          labels:['1983','1986','1989','1992','1995','1998','2001','2004','2007'],
+          datasets:[
+            {label:'Unemployment rate %', data:[10.0,8.0,6.2,10.7,8.5,8.1,6.7,5.4,4.4], color:'#854F0B'},
+            {label:'Real wage growth % p.a.', data:[-1.5,0.5,1.2,-0.8,1.8,2.0,1.5,1.8,2.1], color:'#0F6E56', dash:[4,3]},
+            {label:'Unit labour cost growth %', data:[9.0,7.5,6.8,3.5,2.8,1.5,2.0,1.2,1.8], color:'#D85A30', dash:[2,3]}
+          ],
+          note:'Sources: ABS 6202 (unemployment), ABS 6302 (wages), ABS 5206 / RBA (unit labour costs).'
+        },
+        milestones:[
+          {year:'1983', text:'<strong>Prices and Incomes Accord</strong> — ACTU accepts real wage restraint for social wage'},
+          {year:'1991', text:'<strong>Enterprise bargaining introduced</strong> — Industrial Relations Reform Act'},
+          {year:'1996', text:'<strong>Workplace Relations Act</strong> — award simplification, Australian Workplace Agreements'},
+          {year:'2005', text:'<strong>WorkChoices</strong> — unfair dismissal exemptions, AWAs expanded, no-disadvantage test weakened'},
+          {year:'2007', text:'<strong>AIRC finding</strong> — 27% of AWA workers received no pay increases'},
+          {year:'2009', text:'<strong>Fair Work Act</strong> — WorkChoices repealed, modern awards, National Employment Standards'}
+        ]
+      },
+      {
+        id:'edu', label:'Education & skills programs', period:'1988 – present',
+        verdict:'partial',
+        verdictText:'<strong>University participation: transformed.</strong> The Dawkins reforms and demand-driven system raised bachelor degree attainment from 7% of Australians (1988) to 32% (2022). Higher education expansion supports the services economy that now accounts for ~80% of GDP. <strong>Employment services: improving but incomplete.</strong> jobactive (2015–22) achieved employment outcomes for 45% of participants within 12 months — better than Job Network\'s 38%, but below the 60% target. Long-term unemployment remains stubbornly elevated at 115,000 persons pre-COVID. <strong>VET: deeply troubled.</strong> The VET FEE-HELP scandal (2013–16) produced $3bn+ in fraudulent loans with some providers recording completion rates below 10%. The PC found contestable VET funding produced 40% lower completion rates than TAFE. <strong>Labour productivity: long-run positive.</strong> Human capital investment contributes an estimated 0.5–0.8% annually to productivity growth (OECD).',
+        context:'The Dawkins reforms (1988) created the unified national higher education system and introduced HECS at $1,800/year. The demand-driven system from 2012 uncapped university places. VET reform has been deeply troubled — TAFE funding was cut by states in the 2010s, creating a vacuum filled by predatory private providers under inadequate oversight.',
+        metrics:[
+          {label:'University participation (2022)', value:'32', unit:'%', delta:'↑ from 7% in 1988', deltaDir:'pos', context:'Share of Australians with a bachelor degree', source:'ABS 4221 Education and Training 2022'},
+          {label:'VET FEE-HELP fraud', value:'$3bn+', unit:'', delta:'Fraudulent loans 2013–2016', deltaDir:'neg', context:'Some providers had completion rates below 10%', source:'ASQA / DESE VET FEE-HELP Review 2016'},
+          {label:'jobactive outcomes (2015–22)', value:'45', unit:'%', delta:'Employment within 12 months', deltaDir:'neu', context:'Below 60% target; up from 38% under Job Network', source:'ANAO Performance Audit 2021'},
+          {label:'Long-term unemployment (2019)', value:'115,000', unit:'persons', delta:'Pre-COVID — persistently high', deltaDir:'neg', context:'12+ months unemployed despite multiple programs', source:'ABS 6202'}
+        ],
+        chart:{
+          labels:['1988','1993','1998','2003','2008','2013','2018','2022'],
+          datasets:[
+            {label:'University participation rate %', data:[7,14,19,23,27,29,31,32], color:'#533AB7'},
+            {label:'Long-term unemployment (000s)', data:[55,280,200,140,75,120,130,115], color:'#D85A30', dash:[4,3]}
+          ],
+          note:'Sources: ABS 4221 (university participation); ABS 6202 (long-term unemployment = 12+ months).'
+        },
+        milestones:[
+          {year:'1988', text:'<strong>Dawkins reforms</strong> — unified university system, HECS introduced at $1,800/year'},
+          {year:'1998', text:'<strong>Job Network</strong> — employment services privatised, competitive tendering model'},
+          {year:'2012', text:'<strong>Demand-driven funding</strong> — uncapped university places for domestic undergraduates'},
+          {year:'2013', text:'<strong>VET FEE-HELP expanded</strong> to private providers without adequate oversight'},
+          {year:'2016', text:'<strong>VET FEE-HELP abolished</strong> — $3bn+ in fraudulent loans, mass provider deregistration'},
+          {year:'2022', text:'<strong>Jobs and Skills Australia established</strong> — independent labour market analysis and training alignment'}
+        ]
+      },
+      {
+        id:'super', label:'Superannuation reform', period:'1992 – present',
+        verdict:'effective',
+        verdictText:'<strong>National savings: transformative at scale.</strong> Australia\'s superannuation pool has grown from $148bn (1992) to $3.5 trillion (2023) — the world\'s fourth largest pension pool, equivalent to 145% of GDP. This deep domestic capital pool materially reduces reliance on foreign capital. <strong>Retirement incomes: improving.</strong> The median super balance at retirement reached $250,000 for men and $185,000 for women by 2021 (ABS). The Age Pension cost is projected to hold at ~2.5% of GDP to 2061 versus 3.6% without superannuation. <strong>Inflation: part of the Accord bargain.</strong> Super was traded for wage increases — real wages were suppressed by ~0.3% p.a. per SG percentage point increase, containing inflation through the 1990s. <strong>Equity: a persistent weakness.</strong> Super tax concessions cost $45bn/year. The top 20% of income earners receive 37% of these benefits. The gender super gap at retirement is 26%.',
+        context:'Paul Keating\'s signature legacy. SG started at 3% (1992), reached 9% by 2002, was frozen for a decade under Howard/Abbott, and finally legislated to 12% by 2025. The Cooper Review (2010) introduced MySuper defaults. "Your Future, Your Super" (2021) introduced annual performance testing and account stapling.',
+        metrics:[
+          {label:'Super pool (2023)', value:'$3.5', unit:'trillion', delta:'↑ from $148bn in 1992', deltaDir:'pos', context:'World\'s 4th largest pension pool — 145% of GDP', source:'APRA Superannuation Statistics Dec 2023'},
+          {label:'Median balance at retirement', value:'$250k', unit:'(men)', delta:'$185k for women (2021)', deltaDir:'pos', context:'ABS Household Income and Wealth Survey 2021', source:'ABS 6523'},
+          {label:'Super tax concessions', value:'$45', unit:'bn/yr', delta:'2022–23 — regressive distribution', deltaDir:'neg', context:'Top 20% income earners receive 37% of benefits', source:'Treasury Tax Expenditure Statement 2023'},
+          {label:'Gender super gap', value:'26', unit:'%', delta:'Men vs women at retirement (2021)', deltaDir:'neg', context:'Women retire with ~26% less super than men on average', source:'ABS 6523 Household Income & Wealth 2021'}
+        ],
+        chart:{
+          labels:['1992','1996','2000','2004','2008','2012','2016','2020','2023'],
+          datasets:[
+            {label:'Super pool ($bn)', data:[148,250,450,650,1100,1500,2100,2900,3500], color:'#0F6E56'},
+            {label:'Superannuation Guarantee rate (%)', data:[3,6,8,9,9,9,9.5,9.5,11], color:'#854F0B', dash:[4,3]}
+          ],
+          note:'Sources: APRA Superannuation Statistics; APRA Historical Data. SG rate as legislated at year start.'
+        },
+        milestones:[
+          {year:'1992', text:'<strong>Superannuation Guarantee introduced</strong> — 3% employer contribution mandatory'},
+          {year:'2002', text:'<strong>SG reaches 9%</strong> — rate then frozen for over a decade'},
+          {year:'2010', text:'<strong>Cooper Review</strong> — MySuper defaults, improved fee disclosure, governance reform'},
+          {year:'2013', text:'<strong>SG increase to 12%</strong> legislated — subsequently delayed multiple times'},
+          {year:'2021', text:'<strong>Your Future, Your Super</strong> — annual performance test, account stapling'},
+          {year:'2025', text:'<strong>SG reaches 12%</strong> — legislated target achieved, 23 years after 9%'}
+        ]
+      }
+    ]
+  },
+
+  {
+    id:'trade', label:'Trade Liberalisation', dot:'#993C1D',
+    badgeBg:'#FAECE7', badgeText:'#993C1D', badgeBorder:'#F09975',
+    typeLabel:'Openness reform', period:'1983 – present',
+    definition:'Trade liberalisation covers the reduction of barriers to international trade — tariff cuts, removal of quotas, and bilateral and multilateral agreements. Australia undertook significant unilateral tariff reductions from the 1980s and has concluded 17 Free Trade Agreements. The Productivity Commission has consistently found trade liberalisation to be among the highest-return microeconomic reforms available.',
+    subs:[
+      {
+        id:'tariffs', label:'Tariff reduction', period:'1983 – 2010s',
+        verdict:'effective',
+        verdictText:'<strong>Consumer welfare: strong measured gains.</strong> The PC estimated unilateral tariff reduction added approximately 5.5% to Australian household real income — roughly $6,500 per household per year in today\'s terms. Average applied tariff rates fell from ~25% (1983) to ~4% (2000). <strong>Inflation: sustained downward pressure.</strong> Import prices for manufactured goods fell ~25% in real terms 1990–2010, contributing to the low-inflation environment of the "golden decade." <strong>Productivity: structural shift to higher-value activities.</strong> TFP in Australian manufacturing grew 0.8% p.a. faster during 1990–2005 than comparable OECD nations with slower liberalisation. Resources shifted to services and mining. <strong>Employment transition: real adjustment costs.</strong> Manufacturing fell from 16% to 9% of the workforce 1984–2007. The automotive sector shed ~50,000 direct jobs as Ford (2016), Holden (2017), and Toyota (2017) all exited. Regional transition support was inadequate.',
+        context:'The 1985 Button Car Plan began automotive tariff phase-down. The PC consistently found tariffs imposed net welfare losses. Australia\'s services exports (education, tourism, finance) grew to offset the structural decline of protected manufacturing — validating the logic of comparative advantage.',
+        metrics:[
+          {label:'Household real income gain', value:'5.5', unit:'%', delta:'PC estimate from tariff cuts', deltaDir:'pos', context:'~$6,500 per household per year in today\'s terms', source:'PC Review of Trade and Assistance 2000'},
+          {label:'Average applied tariff rate (2000)', value:'~4', unit:'%', delta:'↓ from ~25% in 1983', deltaDir:'pos', context:'Near-complete unilateral liberalisation achieved', source:'WTO Trade Policy Review: Australia 2002'},
+          {label:'Manufacturing share of workforce', value:'9', unit:'%', delta:'↓ from 16% in 1984', deltaDir:'neg', context:'2007 — structural decline in protected manufacturing', source:'ABS 6291 Labour Force Survey'},
+          {label:'Real import price change', value:'−25', unit:'% real', delta:'Manufactured goods 1990–2010', deltaDir:'pos', context:'Import competition suppressed manufactured goods prices', source:'ABS 6457 Import Price Index'}
+        ],
+        chart:{
+          labels:['1984','1987','1990','1993','1996','1999','2002','2005','2008','2011'],
+          datasets:[
+            {label:'Average applied tariff rate %', data:[25,22,17,12,8,5,4,4,4,4], color:'#993C1D'},
+            {label:'Manufacturing employment (% workforce)', data:[16.5,15.8,15.0,14.0,13.0,11.5,11.0,10.2,9.5,9.0], color:'#854F0B', dash:[4,3]},
+            {label:'Real import price index (1990=100)', data:[105,103,100,97,92,88,85,82,78,75], color:'#185FA5', dash:[2,3]}
+          ],
+          note:'Sources: WTO Trade Policy Reviews (tariff); ABS 6291 (employment); ABS 6457 (import prices). Tariff = simple average applied rate.'
+        },
+        milestones:[
+          {year:'1983', text:'<strong>Hawke government</strong> — tariff reform begins, average rate starts decline from ~25%'},
+          {year:'1985', text:'<strong>Button Car Plan</strong> — PMV tariffs begin phase-down from 57.5% toward 15% then 5%'},
+          {year:'1991', text:'<strong>Industry Statement</strong> — 5% uniform tariff target announced for the year 2000'},
+          {year:'2000', text:'<strong>Most tariffs reach 5%</strong> — TCF and automotive phased further to 5% by 2010'},
+          {year:'2013', text:'<strong>Ford announces exit</strong> — Australian car manufacturing begins wind-down'},
+          {year:'2017', text:'<strong>Last Australian-made car</strong> — Holden\'s Elizabeth plant closes'}
+        ]
+      },
+      {
+        id:'ftas', label:'Free Trade Agreements', period:'2003 – present',
+        verdict:'partial',
+        verdictText:'<strong>China trade growth: most significant FTA outcome.</strong> Australian merchandise exports to China grew from $9bn (2005) to $130bn (2022), with ChAFTA (2015) accelerating agricultural tariff phase-downs. Iron ore, coal, LNG and agriculture account for ~75% of ChAFTA gains. <strong>US FTA: modest measured outcome.</strong> The PC found AUSFTA (2005) had negligible measurable GDP impact in the first decade — both countries already had low bilateral tariffs, and the pharmaceutical (PBS) and agricultural (sugar) chapters were contentious concessions. <strong>CPTPP: strategic value growing.</strong> 11 nations, 13% of global GDP. New Zealand, Japan, Canada, Vietnam all have growing bilateral trade with Australia. <strong>China disruption: concentration risk crystallised.</strong> China\'s 2020–21 trade actions blocked $20bn+ in exports — the 35% export concentration in a single market was identified by the PC as a strategic vulnerability requiring active diversification.',
+        context:'Australia has 17 FTAs in force. The strategic context has shifted from economic to geopolitical. The China disruptions accelerated diversification toward India (ECTA, 2022), UK (2023), and CPTPP partners. The PC consistently recommends complementing FTAs with further unilateral liberalisation given the compliance burden on SMEs from multiple overlapping rules of origin.',
+        metrics:[
+          {label:'Exports to China (2022)', value:'$130', unit:'bn', delta:'↑ from $9bn in 2005', deltaDir:'pos', context:'China takes ~35% of total Australian exports', source:'DFAT Trade Statistics 2022'},
+          {label:'China trade disruptions', value:'$20bn+', unit:'blocked', delta:'2020–21 trade actions', deltaDir:'neg', context:'Barley, wine, beef, coal, timber, lobster targeted', source:'DFAT / ABARES estimates 2021'},
+          {label:'CPTPP market coverage', value:'13', unit:'% global GDP', delta:'11 member nations combined', deltaDir:'pos', context:'Japan, Canada, Mexico, Vietnam, NZ among members', source:'World Bank / CPTPP Secretariat'},
+          {label:'FTAs in force (2024)', value:'17', unit:'agreements', delta:'Covers ~70% of two-way trade', deltaDir:'pos', context:'Signed with most major trading partners', source:'DFAT FTA Portal 2024'}
+        ],
+        chart:{
+          labels:['2005','2007','2009','2011','2013','2015','2017','2019','2021','2022'],
+          datasets:[
+            {label:'Exports to China ($bn)', data:[9,16,40,65,86,100,110,118,145,130], color:'#993C1D'},
+            {label:'Exports to CPTPP nations excl. China ($bn)', data:[45,50,48,52,58,62,68,72,78,85], color:'#185FA5', dash:[4,3]}
+          ],
+          note:'Sources: DFAT Trade in Goods and Services by Country 2022. CPTPP nations: Japan, NZ, Canada, Mexico, Singapore, Vietnam, Chile, Peru, Brunei, Malaysia.'
+        },
+        milestones:[
+          {year:'2003', text:'<strong>Singapore–Australia FTA</strong> — Australia\'s first bilateral FTA'},
+          {year:'2005', text:'<strong>US–Australia FTA</strong> — pharmaceutical and sugar chapters most contentious'},
+          {year:'2015', text:'<strong>ChAFTA</strong> — China FTA phasing tariffs on agricultural and resources exports'},
+          {year:'2018', text:'<strong>CPTPP enters into force</strong> — 11-nation agreement'},
+          {year:'2020', text:'<strong>China trade disruptions</strong> — $20bn+ in exports blocked across 8 commodity categories'},
+          {year:'2022', text:'<strong>India–Australia ECTA</strong> — fast-tracked interim agreement, significant for services and education'}
+        ]
+      }
+    ]
+  },
+
+  {
+    id:'env', label:'Environmental Policies', dot:'#3B6D11',
+    badgeBg:'#EAF3DE', badgeText:'#3B6D11', badgeBorder:'#97C459',
+    typeLabel:'Market-based reform', period:'1992 – present',
+    definition:'Environmental policy reform in Australia spans market-based instruments (carbon pricing, emissions trading), direct regulation, and international commitments. Australia has among the highest per-capita emissions in the OECD and is one of the largest per-capita fossil fuel exporters — producing a structurally contested policy environment with repeated policy reversals.',
+    subs:[
+      {
+        id:'carbon', label:'Carbon pricing', period:'2012 – present',
+        verdict:'mixed',
+        verdictText:'<strong>Emissions reduction: the instrument worked.</strong> The Clean Energy Act (carbon price $23/tonne, 2012) produced a 7% fall in NEM emissions in 2012–13 — the largest single-year reduction in Australian history. Electricity sector CO₂ fell from 196 Mt (2011–12) to 182 Mt (2012–13). <strong>Consumer prices: modest and overstated in debate.</strong> The ACCC found average household electricity bills rose $3.30/week attributable to the carbon price — well below the $9/week the Opposition claimed. Treasury\'s modelled 0.7% CPI impact was broadly accurate. <strong>GDP impact: negligible.</strong> Treasury\'s MMRF model found GDP growth reduced by ~0.1% p.a. — within the margin of error. GDP still grew 3.6% in 2012. <strong>Political failure: decisive and costly.</strong> Repeal in 2014 (first developed nation to reverse carbon pricing) created an eight-year policy vacuum. CSIRO and AEMO estimates suggest this deferred investment contributed more to energy price rises and instability than the carbon price itself.',
+        context:'The carbon price was legislated in 2011 after the CPRS was blocked twice in the Senate. The current Safeguard Mechanism (2023) imposes declining baselines on 215 large emitters (~28% of national emissions), functioning as a de facto carbon price equivalent at ~$30–$65/tonne depending on abatement costs.',
+        metrics:[
+          {label:'NEM emissions reduction (yr 1)', value:'7', unit:'%', delta:'196 Mt → 182 Mt in 2012–13', deltaDir:'pos', context:'Largest single-year electricity sector CO₂ reduction on record', source:'DCCEE National Greenhouse Gas Inventory 2013'},
+          {label:'Household electricity cost impact', value:'$3.30', unit:'/week', delta:'ACCC measured actual impact', deltaDir:'neg', context:'Well below the $9/week claimed in political debate', source:'ACCC Carbon Price Effects Report 2013'},
+          {label:'CPI impact (Treasury modelled)', value:'0.7', unit:'%', delta:'One-off price level increase', deltaDir:'neg', context:'Compensation packages offset impact for 9 in 10 households', source:'Treasury Strong Growth Low Pollution 2011'},
+          {label:'GDP impact (Treasury modelled)', value:'−0.1', unit:'% p.a.', delta:'Within margin of error', deltaDir:'neu', context:'GDP still grew 3.6% in 2012 despite carbon price', source:'Treasury MMRF modelling 2011'}
+        ],
+        chart:{
+          labels:['2008','2009','2010','2011','2012','2013','2014','2015','2016','2017'],
+          datasets:[
+            {label:'NEM electricity sector CO₂ (Mt)', data:[200,192,195,196,196,182,188,192,186,180], color:'#3B6D11'},
+            {label:'Retail electricity price index (2008=100)', data:[100,108,115,125,138,158,168,172,185,200], color:'#D85A30', dash:[4,3]}
+          ],
+          note:'Sources: DCCEE/DCCEEW National Greenhouse Gas Inventory; AEMC Price Trends. Carbon price: Jul 2012 – Jul 2014.'
+        },
+        milestones:[
+          {year:'2010', text:'<strong>CPRS blocked twice</strong> in Senate — Greens and Coalition combine to defeat ETS'},
+          {year:'2012', text:'<strong>Clean Energy Act</strong> — carbon price at $23/tonne, 500 largest emitters'},
+          {year:'2013', text:'<strong>NEM emissions fall 7%</strong> — largest single-year electricity sector CO₂ reduction'},
+          {year:'2014', text:'<strong>Carbon price repealed</strong> — first developed nation to reverse carbon pricing'},
+          {year:'2022', text:'<strong>Climate Change Act</strong> — 43% reduction by 2030, net zero 2050 legislated'},
+          {year:'2023', text:'<strong>Safeguard Mechanism</strong> — declining baselines for 215 large emitters (~28% of emissions)'}
+        ]
+      },
+      {
+        id:'intl', label:'International agreements & targets', period:'1992 – present',
+        verdict:'mixed',
+        verdictText:'<strong>Emissions trajectory: improving, but above OECD peers.</strong> Australia\'s per-capita emissions are 14.8 tCO₂e (2022) — down 26% from 19.9 in 2005, but still nearly double the OECD average of 8.3 tCO₂e. The Climate Change Authority found Australia\'s post-2030 pathway is inconsistent with Paris 1.5°C. <strong>NDC credibility: historically weak, recently upgraded.</strong> Australia\'s original Paris pledge (26–28% by 2030) was rated "insufficient" by Climate Action Tracker. The upgraded NDC of 43% by 2030 (legislated 2022) is rated "almost sufficient." <strong>Critical minerals: $1.7 trillion opportunity.</strong> Australia holds 47% of global lithium reserves. IEA projects lithium demand to increase 40-fold by 2040. <strong>Trade risk: EU CBAM creates new pressure.</strong> The EU Carbon Border Adjustment Mechanism (effective 2026) will apply carbon costs to Australian steel, aluminium, and cement exports — estimated A$500m+ annual impact by 2030 without domestic carbon pricing alignment.',
+        context:'Australia ratified Kyoto in 2007. The Albanese government\'s 43% NDC upgrade and Climate Change Act (2022) represent the most significant institutional strengthening of climate policy in Australia\'s history. The Pacific and AUKUS relationships now have explicit climate dimensions, raising the diplomatic stakes of ambition.',
+        metrics:[
+          {label:'Per-capita emissions (2022)', value:'14.8', unit:'tCO₂e', delta:'↓ from 19.9 in 2005 (−26%)', deltaDir:'neu', context:'Still nearly double OECD average of 8.3 tCO₂e', source:'DCCEEW National Greenhouse Accounts 2023'},
+          {label:'2030 NDC target (upgraded)', value:'43', unit:'% below 2005', delta:'↑ from original 26–28% pledge', deltaDir:'pos', context:'Legislated in Climate Change Act 2022', source:'Climate Change Act 2022'},
+          {label:'Australian lithium reserves', value:'47', unit:'% global share', delta:'Largest single-country holding', deltaDir:'pos', context:'IEA projects lithium demand to rise 40× by 2040', source:'Geoscience Australia; IEA Critical Minerals 2023'},
+          {label:'EU CBAM exposure (est. 2030)', value:'$500m+', unit:'/yr', delta:'Steel, aluminium, cement exports', deltaDir:'neg', context:'If no domestic carbon pricing alignment adopted', source:'Climate Council / CBA Research estimate 2023'}
+        ],
+        chart:{
+          labels:['1995','1998','2001','2004','2007','2010','2013','2016','2019','2022'],
+          datasets:[
+            {label:'Australia per-capita emissions (tCO₂e)', data:[18.5,19.2,19.5,19.8,19.9,18.5,17.8,16.9,15.8,14.8], color:'#3B6D11'},
+            {label:'OECD average per-capita (tCO₂e)', data:[12.5,12.2,12.0,11.5,11.0,10.5,9.8,9.2,8.8,8.3], color:'#185FA5', dash:[4,3]}
+          ],
+          note:'Sources: DCCEEW National Greenhouse Accounts; OECD Environmental Data. Units: tCO₂e = tonnes CO₂ equivalent per person.'
+        },
+        milestones:[
+          {year:'1992', text:'<strong>Rio Earth Summit</strong> — Australia commits to UNFCCC framework'},
+          {year:'1997', text:'<strong>Kyoto Protocol</strong> — Australia signs, secures 108% target via "Australia clause"'},
+          {year:'2007', text:'<strong>Rudd ratifies Kyoto</strong> — symbolic first act of new Labor government'},
+          {year:'2015', text:'<strong>Paris Agreement</strong> — Australia pledges 26–28% by 2030 (rated "insufficient")'},
+          {year:'2021', text:'<strong>COP26 Glasgow</strong> — Morrison commits net zero by 2050, not yet legislated'},
+          {year:'2022', text:'<strong>Climate Change Act</strong> — 43% by 2030 and net zero by 2050 legislated for first time'}
+        ]
+      },
+      {
+        id:'renewables', label:'Renewables & clean energy', period:'2001 – present',
+        verdict:'partial',
+        verdictText:'<strong>Renewable penetration: dramatic transformation.</strong> Renewables share of NEM electricity generation rose from 8% (2008) to 38% (2023), on track for over 50% by 2025. Solar and wind LCOE has fallen 90% since 2010, making new renewable capacity cheaper than any new fossil fuel generation. <strong>Rooftop solar: a global success story.</strong> 3.5 million Australian households (30%+) have solar panels — the highest penetration rate in the world, representing 22 GW of installed capacity. <strong>CEFC: $10.5bn deployed, 6.4% portfolio return.</strong> The Clean Energy Finance Corporation demonstrates commercial viability of clean energy investment. <strong>Employment and regional transition: inadequate.</strong> The clean energy sector employs ~31,000 people directly (2023). But coal community transition — Latrobe Valley, Hunter Valley, Collie — has been underfunded. The $40m Latrobe Valley Authority is a fraction of the $8bn in royalties Victoria collected from brown coal over the past decade.',
+        context:'The Mandatory Renewable Energy Target (2001) and expanded RET (2009) established the policy foundation. The Capacity Investment Scheme (2023) underwrites 32 GW of new clean energy capacity to 2030 via contracts for difference — the most ambitious clean energy procurement in Australian history.',
+        metrics:[
+          {label:'Renewables share of NEM (2023)', value:'38', unit:'%', delta:'↑ from 8% in 2008', deltaDir:'pos', context:'On track for >50% renewables by 2025', source:'AEMO Quarterly Energy Dynamics Q4 2023'},
+          {label:'Rooftop solar installations', value:'3.5m', unit:'households', delta:'30%+ penetration — highest globally', deltaDir:'pos', context:'22 GW installed capacity across Australia', source:'CEC Clean Energy Australia Report 2023'},
+          {label:'CEFC investment deployed', value:'$10.5', unit:'bn', delta:'Portfolio return: 6.4% p.a.', deltaDir:'pos', context:'Demonstrating commercial viability of clean energy', source:'CEFC Annual Report 2022–23'},
+          {label:'Solar/wind LCOE change', value:'−90', unit:'%', delta:'Since 2010', deltaDir:'pos', context:'New renewables cheaper than any new fossil fuel', source:'BloombergNEF New Energy Outlook 2023'}
+        ],
+        chart:{
+          labels:['2008','2010','2012','2014','2016','2018','2020','2022','2023'],
+          datasets:[
+            {label:'Renewables % of NEM generation', data:[8,9,10,13,17,21,27,35,38], color:'#3B6D11'},
+            {label:'Solar + wind LCOE index (2010=100)', data:[100,85,70,52,38,26,16,11,10], color:'#854F0B', dash:[4,3]}
+          ],
+          note:'Sources: AEMO Quarterly Energy Dynamics; BloombergNEF LCOE data. LCOE index rebased 2010=100.'
+        },
+        milestones:[
+          {year:'2001', text:'<strong>Mandatory RET</strong> — 9,500 GWh target, first market-based renewables support'},
+          {year:'2009', text:'<strong>RET expanded</strong> — 20% renewable electricity by 2020, 41,000 GWh target'},
+          {year:'2012', text:'<strong>CEFC and ARENA established</strong> — green investment bank and clean energy innovation agency'},
+          {year:'2020', text:'<strong>RET met ahead of schedule</strong> — renewables exceed 33,000 GWh target'},
+          {year:'2023', text:'<strong>Capacity Investment Scheme</strong> — 32 GW of new clean energy underwritten to 2030'},
+          {year:'2024', text:'<strong>38% renewables in NEM</strong> — solar and wind now lowest-cost new generation source'}
+        ]
+      }
+    ]
+  }
+];
+
+const verdictMap = {
+  effective:{label:'Effective',borderClass:'v-effective',badgeClass:'vb-effective'},
+  partial:{label:'Partially effective',borderClass:'v-partial',badgeClass:'vb-partial'},
+  mixed:{label:'Mixed results',borderClass:'v-mixed',badgeClass:'vb-mixed'},
+  ineffective:{label:'Ineffective',borderClass:'v-ineffective',badgeClass:'vb-ineffective'}
+};
+
+let activeR = 0, activeS = 0;
+let activeChart = null;
+
+function buildSidebar() {
+  const el = document.getElementById('sidebar');
+  el.innerHTML = '<span class="sidebar-label" style="margin-top:.5rem">Reform areas</span>';
+  reforms.forEach((r, ri) => {
+    const btn = document.createElement('button');
+    btn.className = 'reform-btn' + (ri === activeR ? ' active' : '');
+    btn.innerHTML = `<span class="reform-dot" style="background:${r.dot}"></span>${r.label}`;
+    btn.onclick = () => { activeR = ri; activeS = 0; buildSidebar(); buildMain(); };
+    el.appendChild(btn);
+    if (ri === activeR && r.subs.length > 1) {
+      const wrap = document.createElement('div');
+      r.subs.forEach((s, si) => {
+        const sb = document.createElement('button');
+        sb.className = 'sub-btn' + (si === activeS ? ' active' : '');
+        sb.textContent = s.label;
+        sb.onclick = e => { e.stopPropagation(); activeS = si; buildSidebar(); buildMain(); };
+        wrap.appendChild(sb);
+      });
+      el.appendChild(wrap);
+    }
+    if (ri < reforms.length - 1) {
+      const d = document.createElement('div'); d.className = 'sidebar-divider'; el.appendChild(d);
+    }
+  });
+}
+
+function buildMain() {
+  if (activeChart) { try { activeChart.destroy(); } catch(e){} activeChart = null; }
+  const r = reforms[activeR];
+  const s = r.subs[activeS];
+  const v = verdictMap[s.verdict];
+
+  const pillsHTML = r.subs.length > 1
+    ? `<div class="sub-pills">${r.subs.map((sb,i) =>
+        `<button class="sub-pill${i===activeS?' active':''}" onclick="activeS=${i};buildSidebar();buildMain()">${sb.label}</button>`
+      ).join('')}</div>` : '';
+
+  const metricsHTML = s.metrics.map(m => `
+    <div class="metric-card">
+      <div class="metric-label">${m.label}</div>
+      <div class="metric-value">${m.value}<sup>${m.unit}</sup></div>
+      <div class="metric-context">${m.context}</div>
+      <span class="metric-delta delta-${m.deltaDir}">${m.delta}</span>
+    </div>`).join('');
+
+  const legendHTML = s.chart.datasets.map(d => `
+    <div class="chart-legend-item">
+      <div class="chart-legend-swatch" style="background:${d.dash?'none':''+d.color};${d.dash?'border-top:2px dashed '+d.color:''}"></div>
+      <span>${d.label}</span>
+    </div>`).join('');
+
+  const milestonesHTML = s.milestones.map(m =>
+    `<li><span class="milestone-year">${m.year}</span><span class="milestone-text">${m.text}</span></li>`
+  ).join('');
+
+  document.getElementById('main').innerHTML = `<div class="fade-in">
+    <div class="reform-eyebrow">${r.typeLabel} · ${r.period}</div>
+    <h2 class="reform-title">${s.label}</h2>
+    <div class="reform-period-line">${s.period}</div>
+    <span class="reform-badge" style="background:${r.badgeBg};color:${r.badgeText};border-color:${r.badgeBorder}">${r.label}</span>
+
+    <div class="definition-card">
+      <div class="def-label">What is ${r.label.toLowerCase()}?</div>
+      <p class="def-text">${r.definition}</p>
+    </div>
+
+    ${pillsHTML}
+
+    <div class="metrics-section-label">Key economic indicators</div>
+    <div class="metrics-grid">${metricsHTML}</div>
+
+    <div class="chart-section">
+      <div class="chart-wrap">
+        <div class="chart-label-row">
+          <span class="chart-title">Measured outcomes over the reform period</span>
+          <div class="chart-legend">${legendHTML}</div>
+        </div>
+        <div class="chart-canvas-wrap"><canvas id="reformChart"></canvas></div>
+        <div class="data-note">${s.chart.note}</div>
+      </div>
+    </div>
+
+    <div class="verdict-card ${v.borderClass}">
+      <div class="verdict-top">
+        <span class="verdict-heading">Policy effectiveness assessment</span>
+        <span class="verdict-badge ${v.badgeClass}">${v.label}</span>
+      </div>
+      <div class="verdict-body">${s.verdictText}</div>
+    </div>
+
+    <div class="two-col">
+      <div class="info-card">
+        <div class="info-card-heading">Historical context</div>
+        <div class="info-card-body">${s.context}</div>
+      </div>
+      <div class="info-card">
+        <div class="info-card-heading">Key milestones</div>
+        <ul class="milestone-list">${milestonesHTML}</ul>
+      </div>
+    </div>
+  </div>`;
+
+  requestAnimationFrame(() => {
+    const canvas = document.getElementById('reformChart');
+    if (!canvas) return;
+    activeChart = new Chart(canvas.getContext('2d'), {
+      type: 'line',
+      data: {
+        labels: s.chart.labels,
+        datasets: s.chart.datasets.map(d => ({
+          label: d.label, data: d.data,
+          borderColor: d.color, backgroundColor: 'transparent',
+          borderWidth: d.dash ? 1.5 : 2,
+          borderDash: d.dash || [],
+          tension: 0.35, pointRadius: 3,
+          pointBackgroundColor: d.color, fill: false
+        }))
+      },
+      options: {
+        responsive: true, maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: isDark ? '#2c2c2a' : '#fff',
+            borderColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)',
+            borderWidth: 0.5, titleColor: tc, bodyColor: tc,
+            callbacks: { label: ctx => ' ' + ctx.dataset.label + ': ' + ctx.parsed.y }
+          }
+        },
+        scales: {
+          x: { ticks: { color: tc, font: { size: 10 }, maxRotation: 0 }, grid: { color: gc, lineWidth: 0.5 } },
+          y: { ticks: { color: tc, font: { size: 10 } }, grid: { color: gc, lineWidth: 0.5 } }
+        }
+      }
+    });
+  });
+}
+
+buildSidebar();
+buildMain();
+</script>
+</body>
+</html>

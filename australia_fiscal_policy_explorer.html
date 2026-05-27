@@ -1,0 +1,466 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Australian Fiscal Policy Explorer</title>
+<meta name="description" content="An interactive guide to Australian fiscal policy 2013–2026, covering expansionary and contractionary periods, economic indicators, policy limitations, and the productivity challenge.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --bg:#faf9f6; --surface:#f2f0eb; --surface2:#e8e5de;
+  --text:#1a1916; --text2:#6b6860; --text3:#999690;
+  --border:rgba(0,0,0,0.09); --border2:rgba(0,0,0,0.15);
+  --serif:'DM Serif Display',Georgia,serif;
+  --sans:'DM Sans',system-ui,sans-serif;
+  --radius:10px; --radius-sm:6px;
+}
+@media(prefers-color-scheme:dark){
+  :root{
+    --bg:#141412; --surface:#1e1d1b; --surface2:#272521;
+    --text:#eae8e2; --text2:#9c9a92; --text3:#6b6860;
+    --border:rgba(255,255,255,0.08); --border2:rgba(255,255,255,0.14);
+  }
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:var(--sans);background:var(--bg);color:var(--text);min-height:100vh;font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased}
+
+.site-header{border-bottom:0.5px solid var(--border2);padding:2.5rem 2rem 2rem;max-width:1000px;margin:0 auto}
+.eyebrow{font-size:10px;font-weight:500;letter-spacing:.12em;text-transform:uppercase;color:var(--text3);margin-bottom:.75rem}
+.site-title{font-family:var(--serif);font-size:clamp(28px,5vw,44px);font-weight:400;line-height:1.15;color:var(--text);margin-bottom:.75rem}
+.site-title em{font-style:italic;color:var(--text2)}
+.site-desc{font-size:14px;color:var(--text2);max-width:560px;line-height:1.7}
+.header-meta{display:flex;flex-wrap:wrap;gap:10px;margin-top:1.25rem}
+.meta-tag{font-size:11px;color:var(--text3);border:0.5px solid var(--border2);border-radius:99px;padding:3px 10px}
+
+.layout{max-width:1000px;margin:0 auto;display:grid;grid-template-columns:220px 1fr;min-height:calc(100vh - 200px)}
+@media(max-width:700px){.layout{grid-template-columns:1fr}.sidebar{border-right:none;border-bottom:0.5px solid var(--border2);position:static;height:auto}}
+
+.sidebar{border-right:0.5px solid var(--border2);padding:1.5rem 0;position:sticky;top:0;height:100vh;overflow-y:auto}
+.sidebar-label{font-size:10px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);padding:0 1rem;margin-bottom:.5rem;display:block}
+.period-btn{display:flex;align-items:center;gap:10px;width:100%;padding:9px 1rem;border:none;background:none;cursor:pointer;text-align:left;font-family:var(--sans);font-size:13px;color:var(--text2);border-radius:var(--radius-sm);transition:all .15s;position:relative}
+.period-btn:hover{background:var(--surface);color:var(--text)}
+.period-btn.active{background:var(--surface);color:var(--text);font-weight:500}
+.period-btn.active::before{content:'';position:absolute;left:0;top:6px;bottom:6px;width:3px;border-radius:0 3px 3px 0;background:var(--text)}
+.period-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.sidebar-divider{height:0.5px;background:var(--border);margin:.5rem 1rem}
+
+.main{padding:2rem 2rem 3rem;min-width:0}
+@keyframes fadeUp{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+.fade-in{animation:fadeUp .22s ease forwards}
+
+.period-eyebrow{font-size:10px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-bottom:6px}
+.period-title{font-family:var(--serif);font-size:clamp(22px,4vw,32px);font-weight:400;line-height:1.2;color:var(--text);margin-bottom:4px}
+.period-dates{font-size:12px;color:var(--text3);margin-bottom:10px}
+.type-badge{display:inline-block;padding:3px 12px;border-radius:99px;font-size:11px;border:0.5px solid;font-weight:500;margin-bottom:1.5rem}
+
+.metrics-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:1.5rem}
+@media(max-width:600px){.metrics-grid{grid-template-columns:repeat(2,1fr)}}
+.metric-card{background:var(--surface);border-radius:var(--radius);padding:12px}
+.metric-label{font-size:10px;color:var(--text3);text-transform:uppercase;letter-spacing:.06em;margin-bottom:5px;line-height:1.3}
+.metric-value{font-family:var(--serif);font-size:24px;line-height:1;margin-bottom:4px;color:var(--text);word-break:break-word}
+.metric-value sup{font-family:var(--sans);font-size:11px;vertical-align:super;margin-left:1px;font-weight:400}
+.metric-sub{font-size:11px;color:var(--text3);line-height:1.45}
+
+.chart-row{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:1.5rem}
+@media(max-width:560px){.chart-row{grid-template-columns:1fr}}
+.chart-box{background:var(--surface);border-radius:var(--radius);padding:12px 14px}
+.chart-label-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;flex-wrap:wrap;gap:6px}
+.chart-label{font-size:11px;color:var(--text2);font-weight:500}
+.chart-canvas-wrap{position:relative;height:160px}
+.legend-row{display:flex;flex-wrap:wrap;gap:12px;font-size:11px;color:var(--text2);margin-bottom:10px}
+.leg{display:flex;align-items:center;gap:5px}
+.leg-line{width:18px;height:2px;border-radius:2px;flex-shrink:0}
+
+.analysis-card{border-radius:var(--radius);padding:1.125rem 1.25rem;margin-bottom:1.25rem;background:var(--surface);border-left:3px solid}
+.analysis-title{font-size:13px;font-weight:500;color:var(--text);margin-bottom:8px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.analysis-body{font-size:13px;color:var(--text2);line-height:1.75}
+.analysis-body strong{color:var(--text);font-weight:500}
+
+.verdict-badge{padding:2px 9px;border-radius:99px;font-size:10px;font-weight:500;border:0.5px solid}
+
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:1.25rem}
+@media(max-width:560px){.two-col{grid-template-columns:1fr}}
+.info-card{background:var(--surface);border-radius:var(--radius);padding:1rem 1.125rem}
+.info-heading{font-size:10px;font-weight:500;letter-spacing:.1em;text-transform:uppercase;color:var(--text3);margin-bottom:8px}
+.info-body{font-size:12px;color:var(--text2);line-height:1.8}
+.info-body strong{color:var(--text);font-weight:500}
+
+.milestone-list{list-style:none}
+.milestone-list li{display:grid;grid-template-columns:60px 1fr;gap:8px;padding:6px 0;border-bottom:0.5px solid var(--border);font-size:12px;line-height:1.55}
+.milestone-list li:last-child{border-bottom:none}
+.milestone-year{font-family:var(--serif);font-size:13px;color:var(--text3);padding-top:1px}
+.milestone-text{color:var(--text2)}
+.milestone-text strong{color:var(--text);font-weight:500}
+
+.site-footer{border-top:0.5px solid var(--border);padding:1.5rem 2rem;font-size:11px;color:var(--text3);max-width:1000px;margin:0 auto;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+
+/* type colour helpers */
+.exp-badge{background:#E6F1FB;color:#185FA5;border-color:#85B7EB}
+.con-badge{background:#FAECE7;color:#993C1D;border-color:#F09975}
+.mixed-badge{background:#F1EFE8;color:#5F5E5A;border-color:#B4B2A9}
+.lim-badge{background:#EAF3DE;color:#3B6D11;border-color:#97C459}
+.eff-badge{background:#EAF3DE;color:#3B6D11;border-color:#97C459}
+.part-badge{background:#FAEEDA;color:#854F0B;border-color:#EF9F27}
+.warn-badge{background:#FAEEDA;color:#854F0B;border-color:#EF9F27}
+.v-exp{border-color:#185FA5}
+.v-con{border-color:#993C1D}
+.v-mixed{border-color:#5F5E5A}
+.v-lim{border-color:#3B6D11}
+.dot-exp{background:#185FA5}
+.dot-con{background:#993C1D}
+.dot-mixed{background:#B4B2A9}
+.dot-lim{background:#3B6D11}
+</style>
+</head>
+<body>
+<header class="site-header">
+  <p class="eyebrow">Economics · Australia · Fiscal Policy</p>
+  <h1 class="site-title">Australian fiscal policy<br><em>explorer</em></h1>
+  <p class="site-desc">An interactive guide to Australia's fiscal policy 2013–2026 — covering expansionary and contractionary periods, economic indicators, the limits of fiscal policy, and the long-run productivity challenge.</p>
+  <div class="header-meta">
+    <span class="meta-tag">2013 – 2026</span>
+    <span class="meta-tag">6 policy periods</span>
+    <span class="meta-tag">Fiscal multipliers · Debt · Productivity</span>
+    <span class="meta-tag">ABS · Treasury · PC data</span>
+  </div>
+</header>
+
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main class="main" id="main"></main>
+</div>
+
+<footer class="site-footer">
+  <span>Australian Fiscal Policy Explorer · 2013–2026</span>
+  <span>Data: ABS, Treasury, Productivity Commission, RBA</span>
+</footer>
+
+<script>
+const isDark = matchMedia('(prefers-color-scheme:dark)').matches;
+const gc = isDark ? 'rgba(255,255,255,0.07)' : 'rgba(0,0,0,0.07)';
+const tc = isDark ? '#9c9a92' : '#73726c';
+
+const periods = [
+  {
+    id:'austerity', label:'Abbott/Hockey austerity', type:'con',
+    dotClass:'dot-con', badgeClass:'con-badge', cardClass:'v-con',
+    typeLabel:'Contractionary fiscal policy',
+    dates:'2013–2016', treasurer:'Joe Hockey / Scott Morrison',
+    years:['2013','2014','2015','2016'],
+    balance:[-2.5,-3.0,-2.4,-2.0],
+    netDebt:[12.5,16.8,18.7,19.2],
+    unemp:[5.7,6.1,6.1,5.7],
+    gdp:[2.0,2.6,2.0,2.8],
+    metrics:[
+      {label:'Budget balance (peak deficit)',value:'-3.0',unit:'% GDP',sub:'2013–14 — inherited from GFC stimulus'},
+      {label:'Net debt',value:'19.2',unit:'% GDP',sub:'Rose from 12.5% despite announced cuts'},
+      {label:'Unemployment',value:'6.1',unit:'%',sub:'Rose to 6-year high during "budget emergency"'},
+      {label:'GDP growth (avg)',value:'2.0',unit:'% p.a.',sub:'Below trend — austerity dampened demand'}
+    ],
+    verdictClass:'part-badge', verdictLabel:'Mixed — fiscal goals not achieved',
+    analysis:'<strong>Stated intent: eliminate the deficit urgently.</strong> The Abbott government\'s 2014 budget framed Australia\'s fiscal position as a "budget emergency," attempting deep spending cuts — GP co-payments, higher education deregulation, pension age rise to 70, fuel excise restoration. Most were rejected or blocked in the Senate. <strong>Outcome: deficit persisted despite the rhetoric.</strong> The underlying cash balance stayed negative throughout — falling commodity prices gutted tax revenues, particularly company tax from the mining sector. Net debt rose from 12.5% to 19.2% of GDP. <strong>Demand impact: contractionary intent backfired.</strong> The announced-but-blocked austerity still damaged consumer confidence. Household spending growth fell to multi-decade lows in 2014. The RBA cut rates twice in 2015 to offset the fiscal headwind. This is a textbook example of how fiscal uncertainty, even without full implementation, can drag on aggregate demand.',
+    context:'Commodity prices collapsed in 2013–14 as China\'s construction boom slowed. Australia\'s mining boom had masked underlying structural budget problems — the Henry Tax Review estimated revenue was structurally below expenditure by 1–2% of GDP. Hockey\'s intergenerational report projected debt reaching 122% of GDP by 2055. The political failure of the 2014 budget (only 5 of 40 measures passed the Senate) set a template for fiscal paralysis that persisted across governments.',
+    milestones:[
+      {year:'2013', text:'<strong>Abbott elected</strong> — "budget emergency" declared; Commission of Audit launched'},
+      {year:'2014', text:'<strong>Hockey\'s budget</strong> — 40 measures including $7 GP co-payment, deregulated uni fees; most blocked in Senate'},
+      {year:'2014', text:'<strong>Iron ore price halves</strong> — from $135 to $65/tonne; revenue estimates shredded'},
+      {year:'2015', text:'<strong>RBA cuts twice</strong> — Feb and May; offsetting fiscal headwind; unemployment still 6.1%'},
+      {year:'2015', text:'<strong>Turnbull replaces Abbott</strong> — fiscal "emergency" language abandoned'},
+      {year:'2016', text:'<strong>Turnbull budget</strong> — 10-year enterprise tax plan; structural deficit acknowledged'}
+    ]
+  },
+  {
+    id:'midcycle', label:'Turnbull/Morrison consolidation', type:'mixed',
+    dotClass:'dot-mixed', badgeClass:'mixed-badge', cardClass:'v-mixed',
+    typeLabel:'Gradual fiscal consolidation',
+    dates:'2016–2019', treasurer:'Morrison / Frydenberg',
+    years:['2016','2017','2018','2019'],
+    balance:[-2.0,-1.5,-0.8,0.0],
+    netDebt:[19.2,19.7,19.0,18.8],
+    unemp:[5.7,5.6,5.3,5.2],
+    gdp:[2.8,2.3,2.8,1.9],
+    metrics:[
+      {label:'Budget balance',value:'0.0',unit:'% GDP',sub:'Near-balance by 2018–19 — slow improvement'},
+      {label:'Net debt (peak)',value:'19.7',unit:'% GDP',sub:'Stabilised then fell slightly'},
+      {label:'Unemployment',value:'5.2',unit:'%',sub:'Gradual decline — labour market improving'},
+      {label:'GDP growth (2019)',value:'1.9',unit:'%',sub:'Slowing — drought, housing downturn'}
+    ],
+    verdictClass:'part-badge', verdictLabel:'Partially effective — consolidation succeeded, growth flagged',
+    analysis:'<strong>Fiscal consolidation: achieved gradually.</strong> The budget moved from a −2% deficit in 2016 toward near-balance by 2019, driven by strong employment lifting income tax receipts and bracket creep boosting revenue. There was no sharp spending cut — the improvement was largely revenue-driven. <strong>Productivity and long-run growth: conspicuously absent.</strong> The Morrison-era budgets were politically cautious — Stage 1 and 2 income tax cuts (LMITO) were popular but lump-sum transfers with low fiscal multipliers. No major infrastructure productivity programs, no substantive tax reform, no investment in human capital. The Productivity Commission repeatedly warned that productivity growth had stalled at 0.9% annually — half the 1990s NCP-era average. <strong>Debt management: adequate but not structural.</strong> Net debt stabilised but improvement depended heavily on commodity price recovery, not structural budget repair.',
+    context:'The "return to surplus" became a political holy grail. Frydenberg delivered Australia\'s first surplus in over a decade in 2018–19, but it was razor-thin ($7.1bn, ~0.4% of GDP) and immediately reversed by drought costs and the pre-COVID economic slowdown in late 2019. The persistent "wages puzzle" — unemployment falling but wages not rising — meant bracket creep was doing most of the consolidation work, effectively an involuntary fiscal tightening that suppressed household consumption.',
+    milestones:[
+      {year:'2016', text:'<strong>10-year enterprise tax plan</strong> — company tax cuts for small-medium business; large business cuts later blocked'},
+      {year:'2017', text:'<strong>National Energy Guarantee abandoned</strong> — energy policy paralysis contributes to investment uncertainty'},
+      {year:'2018', text:'<strong>LMITO introduced</strong> — Low and Middle Income Tax Offset; $255–$1,080 for earners under $126k'},
+      {year:'2019', text:'<strong>First surplus in 12 years</strong> — $7.1bn; structural improvement or cyclical bounce debated'},
+      {year:'2019', text:'<strong>GDP falls to 1.9%</strong> — drought, housing correction, and weak consumer spending'},
+      {year:'2020', text:'<strong>COVID hits</strong> — surplus reversed in weeks; $314bn in stimulus announced'}
+    ]
+  },
+  {
+    id:'covid', label:'COVID stimulus (2020–21)', type:'exp',
+    dotClass:'dot-exp', badgeClass:'exp-badge', cardClass:'v-exp',
+    typeLabel:'Highly expansionary fiscal policy',
+    dates:'2020–2021', treasurer:'Josh Frydenberg',
+    years:['2019','2020','2021'],
+    balance:[0.0,-9.7,-5.5],
+    netDebt:[18.8,27.7,34.2],
+    unemp:[5.2,7.4,5.1],
+    gdp:[1.9,-2.3,5.2],
+    metrics:[
+      {label:'Budget deficit (2020)',value:'-9.7',unit:'% GDP',sub:'Largest single-year deficit since WW2'},
+      {label:'Net debt rise',value:'+15pp',unit:'',sub:'18.8% → 34.2% of GDP in two years'},
+      {label:'Unemployment peak',value:'7.4',unit:'%',sub:'Contained — far below GFC-style trajectory'},
+      {label:'GDP recovery (2021)',value:'+5.2',unit:'%',sub:'Fastest annual growth in 30 years'}
+    ],
+    verdictClass:'eff-badge', verdictLabel:'Highly effective — textbook crisis response',
+    analysis:'<strong>Speed and scale: decisive.</strong> Australia deployed $314bn in COVID fiscal stimulus — equivalent to 16% of GDP — within weeks of the pandemic\'s onset. JobKeeper ($89bn) preserved employer-employee relationships and prevented mass layoffs. JobSeeker was doubled. Two $750 cash payments were sent to pensioners and welfare recipients. <strong>Employment outcome: the best among OECD peers.</strong> Unemployment peaked at 7.4% — high but far below the 10–14% trajectory without JobKeeper modelled by Treasury. It recovered to 5.1% within 18 months. The preservation of job-matching capital — workers staying attached to employers — meant the labour market could reopen faster than historical precedents. <strong>Fiscal multiplier: strong.</strong> Treasury estimated the multiplier for wage subsidies in a demand shock at 1.5–2.0 — each dollar of JobKeeper generated $1.50–$2.00 in GDP. <strong>Cost: significant but manageable.</strong> Net debt rose 15 percentage points — still among the lowest in the OECD. Low interest rates meant the debt servicing cost was initially modest.',
+    context:'Australia\'s COVID fiscal response was widely regarded as a policy success. The combination of RBA zero-rate policy plus QE, and targeted fiscal transfers, created a powerful coordinated policy mix. The main criticism: JobKeeper was poorly means-tested — $13bn is estimated to have gone to businesses whose revenue actually increased. The HomeBuilder scheme ($2.5bn) also inflated construction costs ~20% by stimulating demand when supply was constrained — a cautionary tale on timing.',
+    milestones:[
+      {year:'2020 Mar', text:'<strong>JobKeeper announced</strong> — $89bn final cost; $1,500/fortnight wage subsidy to 3.5m workers'},
+      {year:'2020 Apr', text:'<strong>Cash payments</strong> — two $750 payments to 6.5m Australians; total stimulus $314bn'},
+      {year:'2020 Jun', text:'<strong>HomeBuilder</strong> — $25k grants for new homes/renovations; construction demand surges, prices follow'},
+      {year:'2020 Oct', text:'<strong>Budget 2020–21</strong> — $98bn infrastructure pipeline; "build back better" framing'},
+      {year:'2021 Mar', text:'<strong>JobKeeper ends</strong> — unemployment already below 6%; labour market stronger than forecast'},
+      {year:'2021', text:'<strong>GDP +5.2%</strong> — fastest annual growth since 1990s; fiscal multipliers proved positive'}
+    ]
+  },
+  {
+    id:'consolidation', label:'Albanese consolidation (2022–24)', type:'con',
+    dotClass:'dot-con', badgeClass:'con-badge', cardClass:'v-con',
+    typeLabel:'Contractionary — fiscal drag',
+    dates:'2022–2024', treasurer:'Jim Chalmers',
+    years:['2021','2022','2023','2024'],
+    balance:[-5.5,-0.5,1.1,0.3],
+    netDebt:[34.2,35.0,32.5,30.8],
+    unemp:[5.1,3.5,3.7,4.1],
+    gdp:[5.2,3.9,2.0,1.5],
+    metrics:[
+      {label:'Budget surplus (2022–23)',value:'+$22.1bn',unit:'',sub:'First surplus in 15 years — windfall revenues'},
+      {label:'Net debt (falling)',value:'30.8',unit:'% GDP',sub:'Down from 35% peak'},
+      {label:'Unemployment',value:'4.1',unit:'%',sub:'Near historic lows throughout period'},
+      {label:'GDP per-capita growth',value:'Negative',unit:'',sub:'6 consecutive quarters of decline — "per-capita recession"'}
+    ],
+    verdictClass:'part-badge', verdictLabel:'Partially effective — macro prudent, structural gaps remain',
+    analysis:'<strong>Fiscal consolidation: faster than expected.</strong> Labor delivered back-to-back surpluses (2022–23: $22.1bn; 2023–24: $9.3bn) on the back of windfall revenues — high commodity prices, strong employment generating income tax receipts, and bracket creep again doing involuntary consolidation work. Net debt fell from ~35% toward 31% of GDP. <strong>Inflation response: broadly appropriate.</strong> With the RBA tightening aggressively, Chalmers\' decision not to add to aggregate demand via deficit spending was the right policy-mix call. However, cost-of-living relief measures (energy rebates, rent assistance, childcare subsidies, ~$14bn) added modest demand — critics argued this complicated the RBA\'s task. <strong>Per-capita recession: a damning indicator.</strong> GDP grew nominally but population growth (400,000+ per year) meant GDP per capita fell for six consecutive quarters — Australia\'s worst per-capita performance outside of COVID and the 1990s recession. <strong>Productivity failure at the core:</strong> surpluses built on commodity windfalls and bracket creep, not structural economic investment. Stage 3 tax cuts ($54bn) were redesigned in 2024 to favour lower and middle income earners.',
+    context:'The 2022–24 period exposed the tension in Australia\'s fiscal framework: surpluses looked good on the headline while workers felt worse off — real wages fell 6% from 2021–23 before recovering. The Productivity Commission\'s 2023 5-Year Productivity Inquiry found Australia\'s productivity growth at its lowest since the 1970s, with no major fiscal program addressing this. The budget continued to be dominated by transfer payments (60%+ of expenditure) with public capital investment at historic lows as a share of GDP.',
+    milestones:[
+      {year:'2022', text:'<strong>Labor elected</strong> — inherits $1 trillion in gross debt; inflation at 6% and rising'},
+      {year:'2022–23', text:'<strong>Surplus $22.1bn</strong> — first in 15 years; driven by iron ore, coal, and income tax windfalls'},
+      {year:'2023', text:'<strong>Stage 3 cuts redesigned</strong> — $54bn total maintained but reoriented to lower/middle incomes'},
+      {year:'2023', text:'<strong>PC Productivity Inquiry</strong> — finds MFP at 50-year low; few budget measures respond directly'},
+      {year:'2024', text:'<strong>Energy bill relief $3.5bn</strong> — critics say adds to demand while RBA still fighting inflation'},
+      {year:'2024', text:'<strong>6 quarters of per-capita GDP decline</strong> — nominal growth masks population-driven output gap'}
+    ]
+  },
+  {
+    id:'limits', label:'Limits of fiscal policy', type:'lim',
+    dotClass:'dot-lim', badgeClass:'lim-badge', cardClass:'v-lim',
+    typeLabel:'Structural analysis',
+    dates:'2013–2026 (all governments)', treasurer:'All treasurers',
+    years:['2013','2015','2017','2019','2021','2023','2025'],
+    balance:[-2.5,-2.0,-1.5,0.0,-9.7,1.1,-0.2],
+    netDebt:[12.5,18.7,19.7,18.8,34.2,32.5,27.0],
+    unemp:[5.7,6.1,5.6,5.2,5.1,3.7,4.1],
+    gdp:[2.0,2.0,2.3,1.9,5.2,2.0,2.2],
+    metrics:[
+      {label:'MFP growth (2013–24)',value:'0.9',unit:'% p.a.',sub:'Half the 1.8% avg of the 1990s NCP era'},
+      {label:'Capital investment (2024)',value:'~18',unit:'% GDP',sub:'Near post-war lows; public infra underinvested'},
+      {label:'Tax-to-GDP ratio',value:'23.9',unit:'%',sub:'Among lowest in OECD — structural revenue gap'},
+      {label:'Transfer payments',value:'~60',unit:'% of expenditure',sub:'Up from ~40% in 1980s — consumption not investment'}
+    ],
+    verdictClass:'warn-badge', verdictLabel:'Five systemic constraints identified',
+    analysis:'<strong>Limitation 1 — Time lags.</strong> Australia\'s budget cycle is annual; the economy moves faster. The 2014 austerity was announced but not fully implemented, yet still hurt confidence. COVID stimulus was fast but HomeBuilder overheated construction 12 months later. Fiscal policy operates on a 12–18 month implementation lag — making it poorly suited to fine-tuning the business cycle. <strong>Limitation 2 — Political constraints.</strong> Every major fiscal reform of the last decade was blocked or watered down. The RBA is institutionally insulated; fiscal policy is not. What is technically optimal is rarely politically feasible. <strong>Limitation 3 — Crowding-out and the open capital account.</strong> Large fiscal deficits can attract capital inflows, appreciating the AUD and hurting exporters — a structural limit on expansionary policy in an open economy. <strong>Limitation 4 — Distributional inefficiency.</strong> Australian transfer payments are well-targeted but consumption-weighted with low multipliers (~0.6–0.8). Infrastructure investment (multiplier 1.5–2.5) has been chronically underfunded relative to its economic returns. <strong>Limitation 5 — The productivity gap (the central challenge).</strong> Australia\'s multifactor productivity grew at just 0.9% p.a. from 2013–2024, down from 1.8% in the NCP era. No government in the last decade has had a coherent productivity agenda embedded in its fiscal program. The PC\'s 2023 Productivity Inquiry identified 71 reform recommendations — most requiring fiscal commitment — that could deliver $4,500 per household per year in additional living standards by 2030.',
+    context:'The policy mix question is central: fiscal and monetary policy are most effective when they work in concert. During COVID (2020–21) both were expansionary — textbook coordination. During 2022–24, fiscal prudence (surpluses) allowed the RBA to tighten without triggering a recession. The failure is structural: neither arm of macro policy addresses productivity, education quality, housing supply, or industrial policy. The PC\'s 2023 report found Australia needs 0.4% more annual productivity growth to maintain current living standards by 2030.',
+    milestones:[
+      {year:'2014', text:'<strong>Senate blocks 40 of 40 budget measures</strong> — structural limit: fiscal policy requires legislative approval'},
+      {year:'2016', text:'<strong>Bracket creep</strong> — doing involuntary fiscal consolidation; tax-to-GDP hits 23.9% without explicit reform'},
+      {year:'2019', text:'<strong>PC warns on productivity</strong> — MFP at multi-decade low; no major fiscal response from any government'},
+      {year:'2020', text:'<strong>COVID proves multiplier power</strong> — but HomeBuilder also shows timing risk; demand + supply constraints'},
+      {year:'2023', text:'<strong>PC Productivity Inquiry</strong> — 71 recommendations; $4,500/household/yr dividend if achieved'},
+      {year:'2024', text:'<strong>Per-capita recession</strong> — GDP growing nominally but population growth exposes structural output gap'}
+    ]
+  },
+  {
+    id:'mix', label:'Policy mix & outlook 2026', type:'mixed',
+    dotClass:'dot-mixed', badgeClass:'mixed-badge', cardClass:'v-mixed',
+    typeLabel:'Policy mix analysis',
+    dates:'2024–2026 and beyond', treasurer:'Jim Chalmers',
+    years:['2022','2023','2024','2025','2026*'],
+    balance:[-0.5,1.1,0.3,-0.2,-0.8],
+    netDebt:[35.0,32.5,30.8,27.5,27.0],
+    unemp:[3.5,3.7,4.1,4.4,4.3],
+    gdp:[3.9,2.0,1.5,2.2,2.4],
+    metrics:[
+      {label:'Current fiscal stance',value:'Near-neutral',unit:'',sub:'Small deficit ~$5bn projected 2024–25'},
+      {label:'RBA cash rate (Mar 26)',value:'4.10',unit:'%',sub:'Re-tightening — 2 hikes in 2026 so far'},
+      {label:'Policy mix status',value:'Aligned',unit:'',sub:'Monetary tightening; fiscal near-neutral — appropriate'},
+      {label:'Productivity gap to close',value:'+0.4pp',unit:'p.a.',sub:'PC estimate needed to maintain living standards by 2030'}
+    ],
+    verdictClass:'part-badge', verdictLabel:'Partially aligned — short-run coordination good, long-run gap persists',
+    analysis:'<strong>Current policy mix: appropriate but incomplete.</strong> With the RBA re-tightening in 2026 (cash rate at 4.10% after two consecutive hikes), fiscal near-neutrality is the correct coordination — avoiding adding demand while monetary policy fights persistent inflation. The 2025 budget\'s modest deficit (~$5bn) is not large enough to materially complicate the RBA\'s task. This is a better-coordinated policy mix than 2014, when fiscal austerity forced the RBA to cut. <strong>The missing third arm: productivity policy.</strong> Neither monetary nor fiscal policy directly addresses Australia\'s productivity slowdown. Fiscal policy\'s leverage on productivity comes through: (1) infrastructure investment with high long-run multipliers; (2) human capital spending — education quality, TAFE reform; (3) competition and regulatory reform removing barriers to investment; and (4) R&D investment through the CSIRO, ARDC, and university research pipeline. None of these feature prominently in recent budgets. <strong>The importance of policy mix — beyond stabilisation.</strong> The traditional view is that monetary policy handles the cycle and fiscal policy handles structural issues. In practice, both have been primarily used for stabilisation, leaving the structural productivity agenda unaddressed. Without this, Australia will depend on commodity cycles and migration-driven GDP growth — headline numbers masking per-capita stagnation. <strong>Election cycle risk:</strong> pre-election spending creating a fiscal-monetary conflict remains the key short-run threat to policy mix coherence.',
+    context:'The 2026 political context matters. Cost-of-living pressure — driven by cumulative inflation, high rates, and housing unaffordability — creates incentives for populist fiscal measures (energy rebates, rent assistance, tax cuts) rather than productivity investment. The tension between fiscal policy\'s short-run electoral logic and its long-run economic logic has never been sharper. The Productivity Commission\'s 71 recommendations sit largely unaddressed. If fiscal policy adds meaningfully to demand pre-election, it risks forcing the RBA to hike further — a self-defeating policy conflict that would hurt the households the spending was meant to help.',
+    milestones:[
+      {year:'2024', text:'<strong>$22.7bn infrastructure</strong> — mostly maintenance and pre-committed projects; transformative new investment limited'},
+      {year:'2024', text:'<strong>PC Productivity Inquiry response</strong> — 2024–25 budget addresses fewer than 10 of 71 recommendations'},
+      {year:'2025', text:'<strong>Budget returns to small deficit</strong> — ~$5bn; near-neutral; RBA begins cutting (3 cuts Feb–Aug 2025)'},
+      {year:'2025', text:'<strong>Energy rebates extended</strong> — $3.5bn; adds modest demand while RBA navigates inflation'},
+      {year:'2026', text:'<strong>RBA re-tightens</strong> — 2 hikes to 4.10%; fiscal near-neutral is the appropriate policy-mix response'},
+      {year:'2026', text:'<strong>Election cycle pressure</strong> — risk that pre-election spending conflicts with monetary tightening'}
+    ]
+  }
+];
+
+const verdictMap = {
+  'eff-badge':   {cls:'eff-badge'},
+  'part-badge':  {cls:'part-badge'},
+  'warn-badge':  {cls:'warn-badge'},
+  'con-badge':   {cls:'con-badge'},
+  'mixed-badge': {cls:'mixed-badge'},
+  'lim-badge':   {cls:'lim-badge'},
+  'exp-badge':   {cls:'exp-badge'}
+};
+
+let activeIdx = 0;
+let activeChart = null, activeChart2 = null;
+
+function buildSidebar() {
+  const el = document.getElementById('sidebar');
+  el.innerHTML = '<span class="sidebar-label" style="margin-top:.5rem">Policy periods</span>';
+  periods.forEach((p, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'period-btn' + (i === activeIdx ? ' active' : '');
+    btn.innerHTML = `<span class="period-dot ${p.dotClass}"></span>${p.label}`;
+    btn.onclick = () => { activeIdx = i; buildSidebar(); buildMain(); };
+    el.appendChild(btn);
+    if (i < periods.length - 1) {
+      const d = document.createElement('div'); d.className = 'sidebar-divider'; el.appendChild(d);
+    }
+  });
+}
+
+function buildMain() {
+  if (activeChart)  { try { activeChart.destroy();  } catch(e){} activeChart  = null; }
+  if (activeChart2) { try { activeChart2.destroy(); } catch(e){} activeChart2 = null; }
+
+  const p = periods[activeIdx];
+
+  const metricsHTML = p.metrics.map(m => `
+    <div class="metric-card">
+      <div class="metric-label">${m.label}</div>
+      <div class="metric-value">${m.value}<sup>${m.unit}</sup></div>
+      <div class="metric-sub">${m.sub}</div>
+    </div>`).join('');
+
+  const legendHTML = `
+    <div class="legend-row">
+      <div class="leg"><div class="leg-line" style="background:#185FA5"></div><span>Budget balance % GDP</span></div>
+      <div class="leg"><div class="leg-line" style="background:none;border-top:2px dashed #D85A30;width:18px"></div><span>Net debt % GDP</span></div>
+      <div class="leg"><div class="leg-line" style="background:#3B6D11"></div><span>Unemployment %</span></div>
+      <div class="leg"><div class="leg-line" style="background:none;border-top:2px dashed #854F0B;width:18px"></div><span>GDP growth %</span></div>
+    </div>`;
+
+  const milestonesHTML = p.milestones.map(m =>
+    `<li><span class="milestone-year">${m.year}</span><span class="milestone-text">${m.text}</span></li>`
+  ).join('');
+
+  document.getElementById('main').innerHTML = `<div class="fade-in">
+    <div class="period-eyebrow">${p.typeLabel} · ${p.dates}</div>
+    <h2 class="period-title">${p.label}</h2>
+    <div class="period-dates">Treasurer: ${p.treasurer}</div>
+    <span class="type-badge ${p.badgeClass}">${p.typeLabel}</span>
+
+    <div class="metrics-grid">${metricsHTML}</div>
+
+    ${legendHTML}
+
+    <div class="chart-row">
+      <div class="chart-box">
+        <div class="chart-label">Budget balance &amp; net debt (% of GDP)</div>
+        <div class="chart-canvas-wrap"><canvas id="c1" role="img" aria-label="Budget balance and net debt chart for ${p.label}"></canvas></div>
+      </div>
+      <div class="chart-box">
+        <div class="chart-label">Unemployment &amp; GDP growth (%)</div>
+        <div class="chart-canvas-wrap"><canvas id="c2" role="img" aria-label="Unemployment and GDP growth chart for ${p.label}"></canvas></div>
+      </div>
+    </div>
+
+    <div class="analysis-card ${p.cardClass}">
+      <div class="analysis-title">
+        Fiscal policy assessment
+        <span class="verdict-badge ${p.verdictClass}">${p.verdictLabel}</span>
+      </div>
+      <div class="analysis-body">${p.analysis}</div>
+    </div>
+
+    <div class="two-col">
+      <div class="info-card">
+        <div class="info-heading">Economic &amp; political context</div>
+        <div class="info-body">${p.context}</div>
+      </div>
+      <div class="info-card">
+        <div class="info-heading">Key milestones</div>
+        <ul class="milestone-list">${milestonesHTML}</ul>
+      </div>
+    </div>
+  </div>`;
+
+  requestAnimationFrame(() => {
+    const allV1 = [...p.balance, ...p.netDebt];
+    const allV2 = [...p.unemp, ...p.gdp.filter(v => v !== null)];
+    const mn1 = Math.floor(Math.min(...allV1)) - 1;
+    const mx1 = Math.ceil(Math.max(...allV1)) + 1;
+    const mn2 = Math.floor(Math.min(...allV2)) - 1;
+    const mx2 = Math.ceil(Math.max(...allV2)) + 2;
+
+    const baseOpts = (mn, mx) => ({
+      responsive: true, maintainAspectRatio: false,
+      plugins: {
+        legend: { display: false },
+        tooltip: {
+          backgroundColor: isDark ? '#2c2c2a' : '#fff',
+          borderColor: isDark ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.1)',
+          borderWidth: 0.5, titleColor: tc, bodyColor: tc,
+          callbacks: { label: ctx => ctx.parsed.y !== null ? ' ' + ctx.dataset.label + ': ' + ctx.parsed.y.toFixed(1) + '%' : '' }
+        }
+      },
+      scales: {
+        x: { ticks: { color: tc, font: { size: 10 }, maxRotation: 0, autoSkip: true }, grid: { color: gc, lineWidth: 0.5 } },
+        y: { min: mn, max: mx, ticks: { color: tc, font: { size: 10 }, callback: v => v + '%' }, grid: { color: gc, lineWidth: 0.5 } }
+      }
+    });
+
+    activeChart = new Chart(document.getElementById('c1').getContext('2d'), {
+      type: 'line',
+      data: {
+        labels: p.years,
+        datasets: [
+          { label: 'Budget balance % GDP', data: p.balance, borderColor: '#185FA5', borderWidth: 2.5, tension: 0.3, pointRadius: 3, fill: false, spanGaps: false },
+          { label: 'Net debt % GDP', data: p.netDebt, borderColor: '#D85A30', borderWidth: 1.5, borderDash: [4,3], tension: 0.3, pointRadius: 2, fill: false }
+        ]
+      },
+      options: baseOpts(mn1, mx1)
+    });
+
+    activeChart2 = new Chart(document.getElementById('c2').getContext('2d'), {
+      type: 'line',
+      data: {
+        labels: p.years,
+        datasets: [
+          { label: 'Unemployment %', data: p.unemp, borderColor: '#3B6D11', borderWidth: 2, tension: 0.3, pointRadius: 3, fill: false },
+          { label: 'GDP growth %', data: p.gdp, borderColor: '#854F0B', borderWidth: 1.5, borderDash: [3,3], tension: 0.3, pointRadius: 2, fill: false, spanGaps: false }
+        ]
+      },
+      options: baseOpts(mn2, mx2)
+    });
+  });
+}
+
+buildSidebar();
+buildMain();
+</script>
+</body>
+</html>
